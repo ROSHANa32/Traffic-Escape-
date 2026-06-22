@@ -1,0 +1,19 @@
+{
+  "name": "traffic-escape",
+  "version": "1.0.0",
+  "description": "Traffic Escape - A grid-based puzzle game where you clear the path for your car to escape",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "^3.70.0",
+    "@capacitor/core": "^5.7.0"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0",
+    "@capacitor/cli": "^5.7.0"
+  }
+}

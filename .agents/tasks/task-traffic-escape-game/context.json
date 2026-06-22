@@ -1,0 +1,25 @@
+{
+  "project_type": "HTML5 Mobile Puzzle Game with Phaser.js + Capacitor",
+  "language": "JavaScript/TypeScript",
+  "build_system": "Vite for bundling, Capacitor for native wrapping",
+  "test_framework": "Manual testing via browser, Vite dev server",
+  "build_command": "npm run build",
+  "test_command": "npm run build && npx cap sync",
+  "verification_instructions": "1. Run npm install, 2. Run npm run dev to verify game loads in browser, 3. Run npm run build to verify production build succeeds, 4. Verify game renders grid, vehicles move, levels progress",
+  "snapshot_or_generated_files": null,
+  "setup_instructions": "npm install in project root",
+  "environment_constraints": "OPEN_INTERNET - full network access available. Node.js v22, npm 11.4.2 available.",
+  "contribution_requirements": "Greenfield project - establish clean code patterns, modular architecture, clear folder structure",
+  "key_patterns": "Phaser.js scene-based architecture, ES modules, level data as JSON, responsive mobile-first design",
+  "relevant_files": [
+    "src/main.js",
+    "src/scenes/",
+    "src/levels/",
+    "src/components/",
+    "index.html",
+    "vite.config.js",
+    "package.json",
+    "capacitor.config.ts"
+  ],
+  "directory_structure": "src/ - game source code, src/scenes/ - Phaser scenes, src/levels/ - level data JSON, src/assets/ - sprites/images/sounds, public/ - static assets, android/ - Capacitor Android project"
+}
