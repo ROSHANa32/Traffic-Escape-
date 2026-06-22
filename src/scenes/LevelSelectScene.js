@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { COLORS, DIFFICULTY, ANIM } from '../config/gameConfig.js';
+import { COLORS, HEX, DIFFICULTY, ANIM } from '../config/gameConfig.js';
 import LevelManager from '../engine/LevelManager.js';
+import { addBackground, backButton, headerChip } from '../ui/Theme.js';
 
 export default class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -9,34 +10,36 @@ export default class LevelSelectScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.cameras.main;
-    this.cameras.main.setBackgroundColor(COLORS.background);
+    addBackground(this, { cloudCount: 3 });
 
     this.levelManager = new LevelManager();
     const totalLevels = this.levelManager.getTotalLevels();
 
     // Header
-    const backBtn = this.add.text(20, 40, '< Back', {
-      fontSize: '18px',
-      fontFamily: 'Arial, sans-serif',
-      color: '#ffffff'
-    }).setInteractive({ useHandCursor: true });
-    backBtn.on('pointerdown', () => this.scene.start('MenuScene'));
+    backButton(this, 16, 40, () => this.scene.start('MenuScene'));
 
+    headerChip(this, width / 2, 40, 180, 40);
     this.add.text(width / 2, 40, 'Select Level', {
-      fontSize: '24px',
-      fontFamily: 'Arial, sans-serif',
+      fontSize: '22px',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: HEX.text
     }).setOrigin(0.5);
 
     // Stars count
     const totalStars = this.levelManager.getTotalStars();
     const maxStars = this.levelManager.getMaxStars();
-    this.add.text(width - 20, 40, `\u2605 ${totalStars}/${maxStars}`, {
-      fontSize: '14px',
+    const sc = this.add.container(width - 58, 40);
+    const scg = this.add.graphics();
+    scg.fillStyle(0xffffff, 0.92);
+    scg.fillRoundedRect(-50, -16, 100, 32, 16);
+    sc.add(scg);
+    sc.add(this.add.text(0, 0, `\u2605 ${totalStars}/${maxStars}`, {
+      fontSize: '13px',
       fontFamily: 'Arial, sans-serif',
-      color: '#ffd700'
-    }).setOrigin(1, 0.5);
+      fontStyle: 'bold',
+      color: HEX.star
+    }).setOrigin(0.5));
 
     // Create scrollable level grid
     this.createLevelGrid(width, height, totalLevels);
@@ -129,23 +132,26 @@ export default class LevelSelectScene extends Phaser.Scene {
     // Background
     const bg = this.add.graphics();
     if (isCompleted) {
-      bg.fillStyle(diffColor, 0.8);
+      const darker = Phaser.Display.Color.IntegerToColor(diffColor).darken(20).color;
+      bg.fillGradientStyle(diffColor, diffColor, darker, darker, 1);
+      bg.fillRoundedRect(-size / 2 + 2, -size / 2 + 2, size - 4, size - 4, 10);
+      bg.fillStyle(0xffffff, 0.2);
+      bg.fillRoundedRect(-size / 2 + 5, -size / 2 + 5, size - 10, (size - 4) * 0.4, 8);
     } else if (isUnlocked) {
-      bg.fillStyle(0x2a2a4a, 1);
-      bg.lineStyle(2, diffColor, 0.6);
+      bg.fillStyle(0xffffff, 0.96);
+      bg.fillRoundedRect(-size / 2 + 2, -size / 2 + 2, size - 4, size - 4, 10);
+      bg.lineStyle(2.5, diffColor, 0.9);
+      bg.strokeRoundedRect(-size / 2 + 2, -size / 2 + 2, size - 4, size - 4, 10);
     } else {
-      bg.fillStyle(0x1a1a3a, 0.6);
-    }
-    bg.fillRoundedRect(-size / 2 + 2, -size / 2 + 2, size - 4, size - 4, 8);
-    if (isUnlocked && !isCompleted) {
-      bg.strokeRoundedRect(-size / 2 + 2, -size / 2 + 2, size - 4, size - 4, 8);
+      bg.fillStyle(0xc7d3dc, 0.8);
+      bg.fillRoundedRect(-size / 2 + 2, -size / 2 + 2, size - 4, size - 4, 10);
     }
 
     // Level number
-    const textColor = isUnlocked ? '#ffffff' : '#555555';
+    const textColor = isCompleted ? '#ffffff' : (isUnlocked ? HEX.text : '#8a98a4');
     const levelText = this.add.text(0, isCompleted ? -4 : 0, `${level}`, {
       fontSize: `${Math.floor(size * 0.35)}px`,
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
       color: textColor
     }).setOrigin(0.5);

@@ -74,13 +74,14 @@ export function createSparkle(scene, x, y, count = 8) {
  */
 export function createAmbientParticles(scene, width, height, count = 20) {
   const particles = [];
-  const colors = [0xe94560, 0x4ecdc4, 0x6c5ce7, 0xffe66d];
+  // Soft white "sun motes" that read nicely over the bright sky backdrop.
+  const colors = [0xffffff, 0xfff4c2, 0xffffff, 0xeaf7ff];
 
   for (let i = 0; i < count; i++) {
     const x = Phaser.Math.Between(0, width);
     const y = Phaser.Math.Between(0, height);
     const size = Phaser.Math.Between(2, 5);
-    const alpha = Phaser.Math.FloatBetween(0.05, 0.2);
+    const alpha = Phaser.Math.FloatBetween(0.12, 0.4);
     const color = colors[i % colors.length];
 
     const particle = scene.add.circle(x, y, size, color, alpha).setDepth(0);

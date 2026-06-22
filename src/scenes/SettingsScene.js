@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { COLORS, ANIM } from '../config/gameConfig.js';
+import { COLORS, HEX, ANIM } from '../config/gameConfig.js';
 import StorageManager from '../utils/StorageManager.js';
+import { addBackground, backButton, headerChip, glossyButton } from '../ui/Theme.js';
 
 export default class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -10,29 +11,32 @@ export default class SettingsScene extends Phaser.Scene {
   create() {
     const { width, height } = this.cameras.main;
     const cx = width / 2;
-    this.cameras.main.setBackgroundColor(COLORS.background);
+    addBackground(this, { cloudCount: 3 });
     this.storage = new StorageManager();
 
     // Header
-    const backBtn = this.add.text(20, 40, '< Back', {
-      fontSize: '18px',
-      fontFamily: 'Arial, sans-serif',
-      color: '#ffffff'
-    }).setInteractive({ useHandCursor: true });
-    backBtn.on('pointerdown', () => {
+    backButton(this, 16, 40, () => {
       this.cameras.main.fadeOut(200);
       this.time.delayedCall(200, () => this.scene.start('MenuScene'));
     });
 
+    headerChip(this, cx, 40, 160, 40);
     this.add.text(cx, 40, 'Settings', {
-      fontSize: '24px',
-      fontFamily: 'Arial, sans-serif',
+      fontSize: '22px',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: HEX.text
     }).setOrigin(0.5);
 
-    let currentY = 100;
+    let currentY = 110;
     const settingGap = 70;
+
+    // A soft white panel behind the toggles for readability
+    const panelTop = currentY - 36;
+    const panelBottom = currentY + settingGap * 2 + 36;
+    const panel = this.add.graphics();
+    panel.fillStyle(0xffffff, 0.9);
+    panel.fillRoundedRect(20, panelTop, width - 40, panelBottom - panelTop, 16);
 
     // Sound Effects Toggle
     currentY = this.createToggle(cx, currentY, 'Sound Effects',
@@ -61,30 +65,31 @@ export default class SettingsScene extends Phaser.Scene {
     );
 
     // Reset Progress Button
-    currentY += settingGap + 20;
+    currentY += settingGap + 30;
     this.createDangerButton(cx, currentY, 'Reset All Progress', () => {
       this.showResetConfirmation(cx, height / 2);
     });
 
     // Credits section
     const creditsY = height - 120;
-    this.add.text(cx, creditsY, 'Gridlock Getaway', {
+    this.add.text(cx, creditsY, 'Traffic Escape!', {
       fontSize: '16px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#aaaaaa'
+      color: HEX.text
     }).setOrigin(0.5);
 
     this.add.text(cx, creditsY + 25, 'v1.0.0', {
       fontSize: '14px',
       fontFamily: 'Arial, sans-serif',
-      color: '#666666'
+      fontStyle: 'bold',
+      color: HEX.textSecondary
     }).setOrigin(0.5);
 
     this.add.text(cx, creditsY + 50, 'A mobile puzzle game', {
       fontSize: '13px',
       fontFamily: 'Arial, sans-serif',
-      color: '#555555'
+      color: HEX.textSecondary
     }).setOrigin(0.5);
 
     this.cameras.main.fadeIn(200);
@@ -94,13 +99,14 @@ export default class SettingsScene extends Phaser.Scene {
     const width = this.cameras.main.width;
     const toggleWidth = 54;
     const toggleHeight = 30;
-    const padding = 30;
+    const padding = 36;
 
     // Label
     this.add.text(padding, y, label, {
       fontSize: '17px',
       fontFamily: 'Arial, sans-serif',
-      color: '#ffffff'
+      fontStyle: 'bold',
+      color: HEX.text
     }).setOrigin(0, 0.5);
 
     // Toggle background
@@ -110,7 +116,7 @@ export default class SettingsScene extends Phaser.Scene {
 
     const drawToggle = () => {
       toggleBg.clear();
-      toggleBg.fillStyle(isOn ? 0x4ecdc4 : 0x444444, 1);
+      toggleBg.fillStyle(isOn ? COLORS.success : 0xc7d3dc, 1);
       toggleBg.fillRoundedRect(toggleX - toggleWidth / 2, y - toggleHeight / 2, toggleWidth, toggleHeight, toggleHeight / 2);
 
       // Knob
@@ -135,77 +141,50 @@ export default class SettingsScene extends Phaser.Scene {
   }
 
   createDangerButton(x, y, text, callback) {
-    const btnWidth = 220;
-    const btnHeight = 48;
-    const container = this.add.container(x, y);
-
-    const bg = this.add.graphics();
-    bg.fillStyle(0x442222, 1);
-    bg.lineStyle(2, 0xe94560, 0.8);
-    bg.fillRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 10);
-    bg.strokeRoundedRect(-btnWidth / 2, -btnHeight / 2, btnWidth, btnHeight, 10);
-
-    const btnText = this.add.text(0, 0, text, {
-      fontSize: '15px',
-      fontFamily: 'Arial, sans-serif',
-      fontStyle: 'bold',
-      color: '#e94560'
-    }).setOrigin(0.5);
-
-    container.add([bg, btnText]);
-    container.setSize(btnWidth, btnHeight);
-    container.setInteractive({ useHandCursor: true });
-
-    container.on('pointerdown', () => {
-      this.tweens.add({
-        targets: container,
-        scaleX: 0.95,
-        scaleY: 0.95,
-        duration: 80,
-        yoyo: true,
-        onComplete: callback
-      });
-    });
+    return glossyButton(this, x, y, 220, 48, text, 0xff4d4d, callback, { fontSize: 15 });
   }
 
   showResetConfirmation(cx, cy) {
     const { width, height } = this.cameras.main;
 
     // Overlay
-    const overlay = this.add.rectangle(cx, cy, width, height, 0x000000, 0.7).setDepth(50).setInteractive();
+    const overlay = this.add.rectangle(cx, cy, width, height, COLORS.overlay, 0.55).setDepth(50).setInteractive();
 
     // Panel
     const panelW = Math.min(width * 0.85, 300);
     const panelH = 200;
     const panel = this.add.graphics().setDepth(51);
-    panel.fillStyle(0x1e2a4a, 1);
-    panel.fillRoundedRect(cx - panelW / 2, cy - panelH / 2, panelW, panelH, 14);
-    panel.lineStyle(2, 0xe94560, 0.5);
-    panel.strokeRoundedRect(cx - panelW / 2, cy - panelH / 2, panelW, panelH, 14);
+    panel.fillStyle(0x123047, 0.3);
+    panel.fillRoundedRect(cx - panelW / 2, cy - panelH / 2 + 6, panelW, panelH, 18);
+    panel.fillStyle(0xffffff, 1);
+    panel.fillRoundedRect(cx - panelW / 2, cy - panelH / 2, panelW, panelH, 18);
+    panel.lineStyle(3, 0xff4d4d, 0.6);
+    panel.strokeRoundedRect(cx - panelW / 2, cy - panelH / 2, panelW, panelH, 18);
 
     // Warning text
     const warnText = this.add.text(cx, cy - 60, 'Reset Progress?', {
       fontSize: '20px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#e94560'
+      color: HEX.player
     }).setOrigin(0.5).setDepth(52);
 
     const descText = this.add.text(cx, cy - 25, 'This will delete all your\nsaved progress and stars.', {
       fontSize: '14px',
       fontFamily: 'Arial, sans-serif',
-      color: '#aaaaaa',
+      fontStyle: 'bold',
+      color: HEX.textSecondary,
       align: 'center'
     }).setOrigin(0.5).setDepth(52);
 
     // Confirm button
     const confirmBtn = this.add.container(cx - 60, cy + 50).setDepth(52);
     const confirmBg = this.add.graphics();
-    confirmBg.fillStyle(0xe94560, 1);
-    confirmBg.fillRoundedRect(-50, -20, 100, 40, 8);
+    confirmBg.fillStyle(0xff4d4d, 1);
+    confirmBg.fillRoundedRect(-50, -20, 100, 40, 10);
     const confirmText = this.add.text(0, 0, 'Reset', {
       fontSize: '15px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
       color: '#ffffff'
     }).setOrigin(0.5);
@@ -218,9 +197,9 @@ export default class SettingsScene extends Phaser.Scene {
       // Show confirmation feedback
       const done = this.add.text(cx, cy, 'Progress Reset!', {
         fontSize: '18px',
-        fontFamily: 'Arial, sans-serif',
+        fontFamily: 'Arial Black, Arial, sans-serif',
         fontStyle: 'bold',
-        color: '#4ecdc4'
+        color: HEX.primary
       }).setOrigin(0.5).setDepth(100);
       this.tweens.add({
         targets: done,
@@ -234,11 +213,11 @@ export default class SettingsScene extends Phaser.Scene {
     // Cancel button
     const cancelBtn = this.add.container(cx + 60, cy + 50).setDepth(52);
     const cancelBg = this.add.graphics();
-    cancelBg.fillStyle(0x333333, 1);
-    cancelBg.fillRoundedRect(-50, -20, 100, 40, 8);
+    cancelBg.fillStyle(0x607d9b, 1);
+    cancelBg.fillRoundedRect(-50, -20, 100, 40, 10);
     const cancelText = this.add.text(0, 0, 'Cancel', {
       fontSize: '15px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
       color: '#ffffff'
     }).setOrigin(0.5);

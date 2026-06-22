@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
-import { COLORS } from '../config/gameConfig.js';
+import { COLORS, HEX } from '../config/gameConfig.js';
 import LevelManager from '../engine/LevelManager.js';
 import StorageManager from '../utils/StorageManager.js';
 import { createConfetti, createSparkle } from '../ui/ParticleEffects.js';
 import { RANK_TIERS } from '../engine/RankSystem.js';
+import { addBackground, backButton, headerChip } from '../ui/Theme.js';
 
 export default class LeaderboardScene extends Phaser.Scene {
   constructor() {
@@ -12,25 +13,21 @@ export default class LeaderboardScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.cameras.main;
-    this.cameras.main.setBackgroundColor(COLORS.background);
+    addBackground(this, { cloudCount: 3 });
 
     const levelManager = new LevelManager();
     const storage = new StorageManager();
     const profile = storage.getPlayerProfile();
 
     // Header
-    const backBtn = this.add.text(20, 40, '< Back', {
-      fontSize: '18px',
-      fontFamily: 'Arial, sans-serif',
-      color: '#ffffff'
-    }).setInteractive({ useHandCursor: true });
-    backBtn.on('pointerdown', () => this.scene.start('MenuScene'));
+    backButton(this, 16, 40, () => this.scene.start('MenuScene'));
 
+    headerChip(this, width / 2, 40, 180, 40);
     this.add.text(width / 2, 40, 'Leaderboard', {
-      fontSize: '24px',
-      fontFamily: 'Arial, sans-serif',
+      fontSize: '22px',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: HEX.text
     }).setOrigin(0.5);
 
     // Player stats
@@ -52,15 +49,19 @@ export default class LeaderboardScene extends Phaser.Scene {
     const cardW = width - 40;
 
     const card = this.add.graphics();
-    card.fillGradientStyle(0x1e2a4a, 0x1e2a4a, 0x0f3460, 0x0f3460, 1);
-    card.fillRoundedRect(20, cardY, cardW, cardH, 12);
+    card.fillStyle(0x123047, 0.2);
+    card.fillRoundedRect(20, cardY + 5, cardW, cardH, 16);
+    card.fillStyle(0xffffff, 0.97);
+    card.fillRoundedRect(20, cardY, cardW, cardH, 16);
+    card.lineStyle(3, Phaser.Display.Color.HexStringToColor(rank.color).color, 0.85);
+    card.strokeRoundedRect(20, cardY, cardW, cardH, 16);
 
     // Player name
     this.add.text(40, cardY + 18, profile.name, {
       fontSize: '18px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: HEX.text
     });
 
     // Rank badge
@@ -80,7 +81,8 @@ export default class LeaderboardScene extends Phaser.Scene {
     this.add.text(40, statsY, `Levels: ${completedCount}/${totalLevels}`, {
       fontSize: '13px',
       fontFamily: 'Arial, sans-serif',
-      color: '#aaaaaa'
+      fontStyle: 'bold',
+      color: HEX.textSecondary
     });
 
     this.add.text(40, statsY + 22, `Stars: ${totalStars}/${maxStars}`, {
@@ -106,7 +108,7 @@ export default class LeaderboardScene extends Phaser.Scene {
       const barHeight = 12;
 
       this.add.graphics()
-        .fillStyle(0x222244, 1)
+        .fillStyle(0xe3eaf0, 1)
         .fillRoundedRect(40, barY, barWidth, barHeight, barHeight / 2);
 
       const progressToNext = this.getProgressToNextRank(score, rank, nextRank);
@@ -131,7 +133,8 @@ export default class LeaderboardScene extends Phaser.Scene {
         this.add.text(40 + barWidth / 2, barY + barHeight / 2, `${starsNeeded} more stars needed`, {
           fontSize: '9px',
           fontFamily: 'Arial, sans-serif',
-          color: '#ffffff'
+          fontStyle: 'bold',
+          color: HEX.text
         }).setOrigin(0.5);
       }
     } else {
@@ -161,9 +164,9 @@ export default class LeaderboardScene extends Phaser.Scene {
     // Rank Tiers section
     const tierHeader = this.add.text(20, currentY, 'Rank Tiers', {
       fontSize: '16px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: HEX.text
     });
     container.add(tierHeader);
     currentY += 28;
@@ -178,14 +181,14 @@ export default class LeaderboardScene extends Phaser.Scene {
       const isAchieved = rank.threshold <= this.getScoreForDisplay(currentRank);
 
       const bg = this.add.graphics();
-      bg.fillStyle(isAchieved ? Phaser.Display.Color.HexStringToColor(rank.color).color : 0x222244, isAchieved ? 0.3 : 0.5);
-      bg.fillRoundedRect(20, y, barWidth, barHeight, 6);
+      bg.fillStyle(isAchieved ? Phaser.Display.Color.HexStringToColor(rank.color).color : 0xffffff, isAchieved ? 0.22 : 0.7);
+      bg.fillRoundedRect(20, y, barWidth, barHeight, 8);
       container.add(bg);
 
       if (isCurrent) {
         const border = this.add.graphics();
-        border.lineStyle(2, Phaser.Display.Color.HexStringToColor(rank.color).color, 1);
-        border.strokeRoundedRect(20, y, barWidth, barHeight, 6);
+        border.lineStyle(2.5, Phaser.Display.Color.HexStringToColor(rank.color).color, 1);
+        border.strokeRoundedRect(20, y, barWidth, barHeight, 8);
         container.add(border);
       }
 
@@ -193,7 +196,7 @@ export default class LeaderboardScene extends Phaser.Scene {
         fontSize: '12px',
         fontFamily: 'Arial, sans-serif',
         fontStyle: isCurrent ? 'bold' : 'normal',
-        color: isAchieved ? rank.color : '#555555'
+        color: isAchieved ? rank.color : '#9aa7b4'
       }).setOrigin(0, 0.5);
       container.add(label);
 
@@ -213,9 +216,9 @@ export default class LeaderboardScene extends Phaser.Scene {
     // Global Rankings section
     const rankHeader = this.add.text(20, currentY, 'Global Rankings', {
       fontSize: '16px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: HEX.text
     });
     container.add(rankHeader);
     currentY += 28;
@@ -243,19 +246,21 @@ export default class LeaderboardScene extends Phaser.Scene {
       const y = currentY + i * itemHeight;
       const isPlayer = entry.isPlayer;
 
+      const rowBg = this.add.graphics();
       if (isPlayer) {
-        const playerBg = this.add.graphics();
-        playerBg.fillStyle(COLORS.playerCar, 0.15);
-        playerBg.fillRoundedRect(20, y, width - 40, itemHeight - 4, 6);
-        container.add(playerBg);
+        rowBg.fillStyle(COLORS.playerCar, 0.16);
+      } else {
+        rowBg.fillStyle(0xffffff, 0.72);
       }
+      rowBg.fillRoundedRect(20, y, width - 40, itemHeight - 4, 8);
+      container.add(rowBg);
 
-      const medalColors = ['#ffd700', '#c0c0c0', '#cd7f32'];
+      const medalColors = ['#ffc524', '#9aa7b4', '#cd7f32'];
       const rankNum = this.add.text(32, y + itemHeight / 2 - 2, `#${i + 1}`, {
         fontSize: '13px',
-        fontFamily: 'Arial, sans-serif',
+        fontFamily: 'Arial Black, Arial, sans-serif',
         fontStyle: 'bold',
-        color: i < 3 ? medalColors[i] : '#888888'
+        color: i < 3 ? medalColors[i] : '#6b7a8d'
       }).setOrigin(0, 0.5);
       container.add(rankNum);
 
@@ -263,14 +268,15 @@ export default class LeaderboardScene extends Phaser.Scene {
         fontSize: '13px',
         fontFamily: 'Arial, sans-serif',
         fontStyle: isPlayer ? 'bold' : 'normal',
-        color: isPlayer ? '#e94560' : '#ffffff'
+        color: isPlayer ? HEX.player : HEX.text
       }).setOrigin(0, 0.5);
       container.add(nameText);
 
       const starsText = this.add.text(width - 30, y + itemHeight / 2 - 2, `\u2605 ${entry.stars}`, {
         fontSize: '12px',
         fontFamily: 'Arial, sans-serif',
-        color: '#ffd700'
+        fontStyle: 'bold',
+        color: HEX.star
       }).setOrigin(1, 0.5);
       container.add(starsText);
     });
