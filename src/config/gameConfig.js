@@ -61,6 +61,7 @@ export const DIFFICULTY = {
   MEDIUM: { label: 'Medium', range: [26, 50], color: 0xffe66d },
   HARD: { label: 'Hard', range: [51, 75], color: 0xf38181 },
   EXPERT: { label: 'Expert', range: [76, 100], color: 0xe94560 },
+  MASTER: { label: 'Master', range: [101, 120], color: 0x6c5ce7 },
 };
 
 // Calculate cell size based on available screen space

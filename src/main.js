@@ -4,6 +4,7 @@ import MenuScene from './scenes/MenuScene.js';
 import GameScene from './scenes/GameScene.js';
 import LevelSelectScene from './scenes/LevelSelectScene.js';
 import LeaderboardScene from './scenes/LeaderboardScene.js';
+import SettingsScene from './scenes/SettingsScene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -23,7 +24,7 @@ const config = {
       height: 854
     }
   },
-  scene: [BootScene, MenuScene, GameScene, LevelSelectScene, LeaderboardScene],
+  scene: [BootScene, MenuScene, GameScene, LevelSelectScene, LeaderboardScene, SettingsScene],
   input: {
     activePointers: 1
   },

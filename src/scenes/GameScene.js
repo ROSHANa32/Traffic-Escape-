@@ -2,6 +2,14 @@ import Phaser from 'phaser';
 import { COLORS, ANIM, GRID_SIZE, EXIT_ROW, calculateCellSize } from '../config/gameConfig.js';
 import GameState from '../engine/GameState.js';
 import LevelManager from '../engine/LevelManager.js';
+import StorageManager from '../utils/StorageManager.js';
+import { createConfetti, createSparkle } from '../ui/ParticleEffects.js';
+
+const TUTORIAL_HINTS = {
+  1: 'Drag vehicles to clear the path for the red car',
+  2: 'Vehicles only move along their orientation',
+  3: 'Get the red car to the EXIT arrow on the right'
+};
 
 export default class GameScene extends Phaser.Scene {
   constructor() {
@@ -17,6 +25,7 @@ export default class GameScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(COLORS.background);
 
     this.levelManager = new LevelManager();
+    this.storage = new StorageManager();
     const levelData = this.levelManager.getLevelData(this.levelNumber);
 
     if (!levelData) {
@@ -37,6 +46,7 @@ export default class GameScene extends Phaser.Scene {
     this.createVehicles();
     this.createExitIndicator();
     this.createFooter(width, height);
+    this.showTutorialHint(width, height);
 
     // Fade in
     this.cameras.main.fadeIn(200);
@@ -50,7 +60,7 @@ export default class GameScene extends Phaser.Scene {
       fontSize: '18px',
       fontFamily: 'Arial, sans-serif',
       color: '#ffffff'
-    }).setOrigin(0, 0.5).setInteractive();
+    }).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
 
     backBtn.on('pointerdown', () => {
       this.scene.start('MenuScene');
@@ -110,12 +120,11 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createExitIndicator() {
-    // Exit arrow on right side of exit row
     const exitX = this.gridX + GRID_SIZE * this.cellSize + 15;
     const exitY = this.gridY + EXIT_ROW * this.cellSize + this.cellSize / 2;
 
     const arrow = this.add.triangle(exitX, exitY, 0, 0, 0, 20, 15, 10, COLORS.exitArrow);
-    
+
     // Pulsing animation
     this.tweens.add({
       targets: arrow,
@@ -156,12 +165,19 @@ export default class GameScene extends Phaser.Scene {
       y + (vehicle.orientation === 'vertical' ? vHeight / 2 + 3 : this.cellSize / 2)
     );
 
+    // Shadow beneath vehicle
+    const shadow = this.add.graphics();
+    shadow.fillStyle(0x000000, 0.25);
+    shadow.fillRoundedRect(-vWidth / 2 + 3, -vHeight / 2 + 4, vWidth, vHeight, 8);
+    container.add(shadow);
+
     // Vehicle body
     const body = this.add.graphics();
     body.fillStyle(vehicle.color, 1);
     body.fillRoundedRect(-vWidth / 2, -vHeight / 2, vWidth, vHeight, 8);
+    container.add(body);
 
-    // Add a subtle gradient/highlight
+    // Add highlight/gradient
     const highlight = this.add.graphics();
     highlight.fillStyle(0xffffff, 0.15);
     if (vehicle.orientation === 'horizontal') {
@@ -169,18 +185,64 @@ export default class GameScene extends Phaser.Scene {
     } else {
       highlight.fillRoundedRect(-vWidth / 2 + 4, -vHeight / 2 + 4, vWidth / 2, vHeight - 8, 4);
     }
+    container.add(highlight);
 
-    // Player car indicator
+    // Window markings
+    const windows = this.add.graphics();
+    windows.fillStyle(0x000000, 0.25);
+    if (vehicle.orientation === 'horizontal') {
+      const winW = Math.min(vWidth * 0.2, 14);
+      const winH = vHeight * 0.4;
+      // Place windows along the vehicle
+      for (let i = 0; i < vehicle.length; i++) {
+        const wx = -vWidth / 2 + i * this.cellSize + this.cellSize / 2 - winW / 2 - 3;
+        if (wx > -vWidth / 2 + 2 && wx + winW < vWidth / 2 - 2) {
+          windows.fillRoundedRect(wx, -winH / 2 - 2, winW, winH, 2);
+        }
+      }
+    } else {
+      const winW = vWidth * 0.4;
+      const winH = Math.min(vHeight * 0.2, 14);
+      for (let i = 0; i < vehicle.length; i++) {
+        const wy = -vHeight / 2 + i * this.cellSize + this.cellSize / 2 - winH / 2 - 3;
+        if (wy > -vHeight / 2 + 2 && wy + winH < vHeight / 2 - 2) {
+          windows.fillRoundedRect(-winW / 2, wy, winW, winH, 2);
+        }
+      }
+    }
+    container.add(windows);
+
+    // Headlights (at front of vehicle)
+    const headlights = this.add.graphics();
+    headlights.fillStyle(0xffffff, 0.7);
+    if (vehicle.orientation === 'horizontal') {
+      // Front is right side
+      headlights.fillCircle(vWidth / 2 - 6, -vHeight / 4, 3);
+      headlights.fillCircle(vWidth / 2 - 6, vHeight / 4, 3);
+    } else {
+      // Front is top
+      headlights.fillCircle(-vWidth / 4, -vHeight / 2 + 6, 3);
+      headlights.fillCircle(vWidth / 4, -vHeight / 2 + 6, 3);
+    }
+    container.add(headlights);
+
+    // Player car special design
     if (vehicle.isPlayer) {
-      const icon = this.add.text(0, 0, '>', {
-        fontSize: Math.floor(this.cellSize * 0.4) + 'px',
+      // Windshield on player car
+      const windshield = this.add.graphics();
+      windshield.fillStyle(0x87ceeb, 0.5);
+      if (vehicle.orientation === 'horizontal') {
+        windshield.fillRoundedRect(vWidth / 2 - 18, -vHeight / 2 + 5, 12, vHeight - 10, 3);
+      }
+      container.add(windshield);
+
+      // Arrow indicator
+      const icon = this.add.text(vWidth / 4, 0, '\u25B6', {
+        fontSize: Math.floor(this.cellSize * 0.3) + 'px',
         fontFamily: 'Arial, sans-serif',
-        fontStyle: 'bold',
         color: '#ffffff'
       }).setOrigin(0.5);
-      container.add([body, highlight, icon]);
-    } else {
-      container.add([body, highlight]);
+      container.add(icon);
     }
 
     container.setSize(vWidth, vHeight);
@@ -220,17 +282,15 @@ export default class GameScene extends Phaser.Scene {
 
     container.on('drag', (pointer, dragX, dragY) => {
       if (vehicle.orientation === 'horizontal') {
-        // Calculate bounds based on range
         const minX = this.gridX + range.min * this.cellSize + (this.cellSize * vehicle.length - 6) / 2 + 3;
         const maxX = this.gridX + range.max * this.cellSize + (this.cellSize * vehicle.length - 6) / 2 + 3;
         container.x = Phaser.Math.Clamp(dragX, minX, maxX);
-        container.y = startY; // Lock vertical
+        container.y = startY;
       } else {
-        // Vertical
         const minY = this.gridY + range.min * this.cellSize + (this.cellSize * vehicle.length - 6) / 2 + 3;
         const maxY = this.gridY + range.max * this.cellSize + (this.cellSize * vehicle.length - 6) / 2 + 3;
         container.y = Phaser.Math.Clamp(dragY, minY, maxY);
-        container.x = startX; // Lock horizontal
+        container.x = startX;
       }
     });
 
@@ -238,7 +298,6 @@ export default class GameScene extends Phaser.Scene {
       container.setDepth(1);
       this.isDragging = false;
 
-      // Snap to nearest grid position
       let newRow = vehicle.row;
       let newCol = vehicle.col;
 
@@ -252,18 +311,17 @@ export default class GameScene extends Phaser.Scene {
         newRow = Phaser.Math.Clamp(newRow, range.min, range.max);
       }
 
-      // Attempt the move
       if (newRow !== vehicle.row || newCol !== vehicle.col) {
         const success = this.gameState.moveVehicle(vehicle.id, newRow, newCol);
         if (success) {
           this.updateMovesDisplay();
+          this.triggerHaptic(10);
           if (this.gameState.isComplete) {
             this.onLevelComplete();
           }
         }
       }
 
-      // Snap sprite to current vehicle position
       this.snapVehicleToGrid(vehicle.id);
     });
   }
@@ -307,7 +365,6 @@ export default class GameScene extends Phaser.Scene {
     this.createIconButton(width / 2 - btnSize - gap, footerY, 'Undo', () => {
       if (this.gameState.undo()) {
         this.updateMovesDisplay();
-        // Refresh all vehicle positions
         for (const vehicle of this.gameState.grid.vehicles) {
           this.snapVehicleToGrid(vehicle.id);
         }
@@ -323,8 +380,13 @@ export default class GameScene extends Phaser.Scene {
       }
     });
 
+    // Hint button
+    this.createIconButton(width / 2 + btnSize + gap, footerY, 'Hint', () => {
+      this.showHint();
+    });
+
     // Next level button (hidden until completion)
-    this.nextBtn = this.createIconButton(width / 2 + btnSize + gap, footerY, 'Next', () => {
+    this.nextBtn = this.createIconButton(width / 2 + (btnSize + gap) * 2, footerY, 'Next', () => {
       if (this.levelNumber < this.levelManager.getTotalLevels()) {
         this.scene.restart({ level: this.levelNumber + 1 });
       }
@@ -352,7 +414,7 @@ export default class GameScene extends Phaser.Scene {
 
     btn.add([bg, text, labelText]);
     btn.setSize(44, 44);
-    btn.setInteractive();
+    btn.setInteractive({ useHandCursor: true });
     btn.on('pointerdown', () => {
       this.tweens.add({
         targets: btn,
@@ -366,9 +428,123 @@ export default class GameScene extends Phaser.Scene {
     return btn;
   }
 
+  showHint() {
+    // Find the first vehicle blocking the player's path on the exit row
+    const playerVehicle = this.gameState.grid.vehicles.find(v => v.isPlayer);
+    if (!playerVehicle) return;
+
+    const exitRow = EXIT_ROW;
+    let firstBlockerCol = -1;
+
+    for (let col = playerVehicle.col + playerVehicle.length; col < GRID_SIZE; col++) {
+      const blocker = this.gameState.grid.vehicles.find(v => {
+        if (v.isPlayer) return false;
+        if (v.orientation === 'vertical') {
+          return v.col === col && v.row <= exitRow && v.row + v.length > exitRow;
+        }
+        return v.row === exitRow && v.col <= col && v.col + v.length > col;
+      });
+      if (blocker) {
+        const sprite = this.vehicleSprites[blocker.id];
+        if (sprite) {
+          // Flash the blocker
+          this.tweens.add({
+            targets: sprite,
+            alpha: 0.4,
+            duration: 200,
+            yoyo: true,
+            repeat: 3,
+            ease: 'Sine.easeInOut'
+          });
+
+          // Show arrow pointing to it
+          const arrow = this.add.text(sprite.x, sprite.y - 35, '\u2193', {
+            fontSize: '24px',
+            color: '#ffd700',
+            fontStyle: 'bold'
+          }).setOrigin(0.5).setDepth(20);
+
+          this.tweens.add({
+            targets: arrow,
+            alpha: 0,
+            y: arrow.y - 15,
+            duration: 1500,
+            onComplete: () => arrow.destroy()
+          });
+        }
+        break;
+      }
+    }
+  }
+
+  showTutorialHint(width, height) {
+    const hintText = TUTORIAL_HINTS[this.levelNumber];
+    if (!hintText) return;
+
+    const padding = 16;
+    const hintY = this.gridY - 50;
+
+    const hint = this.add.container(width / 2, hintY).setDepth(30);
+
+    const bg = this.add.graphics();
+    const textObj = this.add.text(0, 0, hintText, {
+      fontSize: '14px',
+      fontFamily: 'Arial, sans-serif',
+      color: '#ffffff',
+      align: 'center',
+      wordWrap: { width: width - 80 }
+    }).setOrigin(0.5);
+
+    const bounds = textObj.getBounds();
+    bg.fillStyle(0x4ecdc4, 0.9);
+    bg.fillRoundedRect(
+      -bounds.width / 2 - padding,
+      -bounds.height / 2 - padding / 2,
+      bounds.width + padding * 2,
+      bounds.height + padding,
+      8
+    );
+
+    hint.add([bg, textObj]);
+    hint.setInteractive(new Phaser.Geom.Rectangle(
+      -bounds.width / 2 - padding, -bounds.height / 2 - padding / 2,
+      bounds.width + padding * 2, bounds.height + padding
+    ), Phaser.Geom.Rectangle.Contains);
+
+    // Dismiss on tap or after 3 seconds
+    const dismiss = () => {
+      this.tweens.add({
+        targets: hint,
+        alpha: 0,
+        y: hintY - 20,
+        duration: 300,
+        onComplete: () => hint.destroy()
+      });
+    };
+
+    hint.on('pointerdown', dismiss);
+    this.time.delayedCall(3000, () => {
+      if (hint && hint.active) dismiss();
+    });
+  }
+
+  triggerHaptic(duration) {
+    const hapticEnabled = this.storage.getSetting('hapticEnabled', true);
+    if (hapticEnabled && navigator && navigator.vibrate) {
+      try {
+        navigator.vibrate(duration);
+      } catch (e) {
+        // Haptic not supported, ignore
+      }
+    }
+  }
+
   onLevelComplete() {
     const stars = this.gameState.getStarRating();
     this.levelManager.completeLevel(this.levelNumber, this.gameState.moveCount, stars);
+
+    // Haptic feedback on completion
+    this.triggerHaptic(30);
 
     // Enable next button
     if (this.nextBtn) {
@@ -395,6 +571,8 @@ export default class GameScene extends Phaser.Scene {
     const panelH = 280;
     panel.fillStyle(0x1e2a4a, 1);
     panel.fillRoundedRect(cx - panelW / 2, cy - panelH / 2, panelW, panelH, 16);
+    panel.lineStyle(2, 0x4ecdc4, 0.5);
+    panel.strokeRoundedRect(cx - panelW / 2, cy - panelH / 2, panelW, panelH, 16);
     panel.setAlpha(0);
 
     // Level complete text
@@ -439,7 +617,7 @@ export default class GameScene extends Phaser.Scene {
     }).setOrigin(0.5);
     nextBtnContainer.add([nextBg, nextText]);
     nextBtnContainer.setSize(160, 44);
-    nextBtnContainer.setInteractive();
+    nextBtnContainer.setInteractive({ useHandCursor: true });
     nextBtnContainer.on('pointerdown', () => {
       if (this.levelNumber < this.levelManager.getTotalLevels()) {
         this.scene.restart({ level: this.levelNumber + 1 });
@@ -465,6 +643,17 @@ export default class GameScene extends Phaser.Scene {
         delay: 500 + i * 200,
         ease: 'Back.easeOut'
       });
+    });
+
+    // Confetti effect after panel shows
+    this.time.delayedCall(600, () => {
+      createConfetti(this, cx, cy - 80, 35);
+      if (stars === 3) {
+        // Extra sparkle for 3 stars
+        this.time.delayedCall(300, () => {
+          createSparkle(this, cx, starY, 12);
+        });
+      }
     });
   }
 }

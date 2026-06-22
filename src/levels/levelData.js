@@ -324,5 +324,6 @@ function generateLevels(startId, count, baseOptimal, vehicleCount) {
 const mediumLevels = generateLevels(26, 25, 10, 5);
 const hardLevels = generateLevels(51, 25, 14, 7);
 const expertLevels = generateLevels(76, 25, 18, 9);
+const masterLevels = generateLevels(101, 20, 25, 12);
 
-export const levels = [...basicLevels, ...mediumLevels, ...hardLevels, ...expertLevels];
+export const levels = [...basicLevels, ...mediumLevels, ...hardLevels, ...expertLevels, ...masterLevels];

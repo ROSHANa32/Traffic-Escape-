@@ -55,7 +55,7 @@ export default class LevelSelectScene extends Phaser.Scene {
     const container = this.add.container(0, 0);
     let currentY = startY;
 
-    const difficulties = [DIFFICULTY.BASIC, DIFFICULTY.MEDIUM, DIFFICULTY.HARD, DIFFICULTY.EXPERT];
+    const difficulties = [DIFFICULTY.BASIC, DIFFICULTY.MEDIUM, DIFFICULTY.HARD, DIFFICULTY.EXPERT, DIFFICULTY.MASTER];
 
     for (const diff of difficulties) {
       const [startLevel, endLevel] = diff.range;
