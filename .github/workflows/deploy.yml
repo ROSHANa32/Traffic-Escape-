@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/traffic-escape-game
   workflow_dispatch:
 
 permissions:
