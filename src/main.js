@@ -11,7 +11,7 @@ const config = {
   parent: 'game-container',
   width: Math.min(window.innerWidth, 480),
   height: Math.min(window.innerHeight, 854),
-  backgroundColor: '#1a1a2e',
+  backgroundColor: '#4cb8f0',
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

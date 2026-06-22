@@ -25,25 +25,25 @@ export function createRankMeter(scene, x, y, options = {}) {
   const halfW = width / 2;
   const halfH = height / 2;
 
-  // --- Card background: drop shadow, gradient body, accent border + top gloss ---
+  // --- Card background: drop shadow, light body, accent border + top gloss ---
   const card = scene.add.graphics();
-  card.fillStyle(0x000000, 0.3);
+  card.fillStyle(0x123047, 0.22);
   card.fillRoundedRect(-halfW + 3, -halfH + 5, width, height, 16);
-  card.fillGradientStyle(0x232c4a, 0x232c4a, 0x141a30, 0x141a30, 1);
+  card.fillStyle(0xffffff, 0.96);
   card.fillRoundedRect(-halfW, -halfH, width, height, 16);
-  card.lineStyle(2, accent, 0.85);
+  card.lineStyle(3, accent, 0.9);
   card.strokeRoundedRect(-halfW, -halfH, width, height, 16);
   // top gloss strip
-  card.fillStyle(0xffffff, 0.06);
+  card.fillStyle(accent, 0.08);
   card.fillRoundedRect(-halfW + 4, -halfH + 4, width - 8, height * 0.32, 12);
   container.add(card);
 
   // --- Badge medallion on the left ---
   const badgeX = -halfW + 34;
   const badge = scene.add.graphics();
-  badge.fillStyle(accent, 0.18);
+  badge.fillStyle(accent, 0.16);
   badge.fillCircle(badgeX, 0, 26);
-  badge.lineStyle(2, accent, 0.9);
+  badge.lineStyle(2.5, accent, 0.9);
   badge.strokeCircle(badgeX, 0, 26);
   container.add(badge);
 
@@ -56,7 +56,7 @@ export function createRankMeter(scene, x, y, options = {}) {
     fontSize: '10px',
     fontFamily: 'Arial, sans-serif',
     fontStyle: 'bold',
-    color: '#8c93b0'
+    color: '#6b7a8d'
   }).setOrigin(0, 0);
   container.add(rankLabel);
 
@@ -84,7 +84,7 @@ export function createRankMeter(scene, x, y, options = {}) {
   const barHeight = 9;
 
   const track = scene.add.graphics();
-  track.fillStyle(0x0d1124, 1);
+  track.fillStyle(0xe3eaf0, 1);
   track.fillRoundedRect(barX, barY, barWidth, barHeight, barHeight / 2);
   container.add(track);
 
@@ -131,7 +131,8 @@ export function createRankMeter(scene, x, y, options = {}) {
   const captionText = scene.add.text(barX, barY - 9, caption, {
     fontSize: '10px',
     fontFamily: 'Arial, sans-serif',
-    color: '#9aa0bd'
+    fontStyle: 'bold',
+    color: '#6b7a8d'
   }).setOrigin(0, 0.5);
   container.add(captionText);
 
@@ -171,9 +172,9 @@ export function createRankChip(scene, x, y, options = {}) {
   const h = 26;
 
   const bg = scene.add.graphics();
-  bg.fillStyle(0x141a30, 0.92);
+  bg.fillStyle(0xffffff, 0.95);
   bg.fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
-  bg.lineStyle(1.5, accent, 0.9);
+  bg.lineStyle(2, accent, 0.9);
   bg.strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
   container.add(bg);
 

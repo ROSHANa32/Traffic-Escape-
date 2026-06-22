@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { COLORS, ANIM } from '../config/gameConfig.js';
+import { COLORS, HEX, ANIM } from '../config/gameConfig.js';
 import LevelManager from '../engine/LevelManager.js';
 import { createAmbientParticles } from '../ui/ParticleEffects.js';
 import { createRankMeter } from '../ui/RankMeter.js';
+import { addBackground, glossyButton, drawVehicle } from '../ui/Theme.js';
 
 export default class MenuScene extends Phaser.Scene {
   constructor() {
@@ -12,12 +13,14 @@ export default class MenuScene extends Phaser.Scene {
   create() {
     const { width, height } = this.cameras.main;
     const cx = width / 2;
-    this.cameras.main.setBackgroundColor(COLORS.background);
+
+    // Bright sky background + drifting clouds
+    addBackground(this, { cloudCount: 5 });
 
     const levelManager = new LevelManager();
 
-    // Ambient floating particles
-    createAmbientParticles(this, width, height, 25);
+    // Ambient floating motes
+    createAmbientParticles(this, width, height, 18);
 
     // Animated car driving across bottom
     this.createDrivingCar(width, height);
@@ -27,11 +30,12 @@ export default class MenuScene extends Phaser.Scene {
       fontSize: Math.min(width * 0.12, 56) + 'px',
       fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#e94560',
+      color: HEX.player,
       align: 'center',
-      stroke: '#000000',
-      strokeThickness: 4
+      stroke: '#ffffff',
+      strokeThickness: 6
     }).setOrigin(0.5);
+    title.setShadow(0, 4, '#1c4a6e55', 6);
 
     // Subtle title animation
     this.tweens.add({
@@ -47,7 +51,8 @@ export default class MenuScene extends Phaser.Scene {
     this.add.text(cx, height * 0.25, 'Clear the path. Escape the grid.', {
       fontSize: Math.min(width * 0.04, 16) + 'px',
       fontFamily: 'Arial, sans-serif',
-      color: '#aaaaaa',
+      fontStyle: 'bold',
+      color: HEX.text,
       align: 'center'
     }).setOrigin(0.5);
 
@@ -63,7 +68,8 @@ export default class MenuScene extends Phaser.Scene {
     this.add.text(cx, meterY + 50, 'Tap LEADERBOARD for full rankings', {
       fontSize: '10px',
       fontFamily: 'Arial, sans-serif',
-      color: '#6b7299'
+      fontStyle: 'bold',
+      color: HEX.textSecondary
     }).setOrigin(0.5);
 
     // Menu buttons
@@ -73,16 +79,16 @@ export default class MenuScene extends Phaser.Scene {
     const buttonHeight = 52;
 
     const buttons = [
-      { text: 'PLAY', color: COLORS.buttonPrimary, scene: 'GameScene', data: { level: this.getNextLevel(levelManager) } },
-      { text: 'LEVEL SELECT', color: COLORS.buttonSecondary, scene: 'LevelSelectScene' },
-      { text: 'DAILY CHALLENGE', color: 0x0f5460, scene: null },
-      { text: 'LEADERBOARD', color: 0x0f3460, scene: 'LeaderboardScene' },
-      { text: 'SETTINGS', color: 0x2a2a4a, scene: 'SettingsScene' },
+      { text: 'PLAY', icon: '\u25B6', color: COLORS.buttonPrimary, scene: 'GameScene', data: { level: this.getNextLevel(levelManager) } },
+      { text: 'LEVEL SELECT', icon: '\u25A6', color: COLORS.buttonSecondary, scene: 'LevelSelectScene' },
+      { text: 'DAILY CHALLENGE', icon: '\u2691', color: 0xff9f43, scene: null },
+      { text: 'LEADERBOARD', icon: '\u2605', color: 0x6c5ce7, scene: 'LeaderboardScene' },
+      { text: 'SETTINGS', icon: '\u2699', color: 0x607d9b, scene: 'SettingsScene' },
     ];
 
     buttons.forEach((btn, i) => {
       const y = buttonStartY + i * buttonGap;
-      this.createButton(cx, y, buttonWidth, buttonHeight, btn.text, btn.color, () => {
+      const container = glossyButton(this, cx, y, buttonWidth, buttonHeight, btn.text, btn.color, () => {
         if (btn.scene) {
           this.cameras.main.fadeOut(ANIM.menuTransition);
           this.time.delayedCall(ANIM.menuTransition, () => {
@@ -92,14 +98,27 @@ export default class MenuScene extends Phaser.Scene {
           // Daily Challenge placeholder - show coming soon
           this.showComingSoon(cx, y);
         }
-      }, btn.scene === null);
+      }, { icon: btn.icon, fontSize: 18 });
+
+      // Entrance animation
+      container.setAlpha(0);
+      container.y += 20;
+      this.tweens.add({
+        targets: container,
+        alpha: 1,
+        y: y,
+        duration: 350,
+        delay: 200 + i * 70,
+        ease: 'Back.easeOut'
+      });
     });
 
     // Version text
     this.add.text(cx, height - 25, 'v1.0.0', {
       fontSize: '11px',
       fontFamily: 'Arial, sans-serif',
-      color: '#444444'
+      fontStyle: 'bold',
+      color: HEX.textSecondary
     }).setOrigin(0.5);
 
     // Fade in
@@ -107,25 +126,19 @@ export default class MenuScene extends Phaser.Scene {
   }
 
   createDrivingCar(width, height) {
-    const carY = height - 60;
+    const carY = height - 56;
     const carContainer = this.add.container(-60, carY);
 
-    // Car body
-    const carBody = this.add.graphics();
-    carBody.fillStyle(0xe94560, 1);
-    carBody.fillRoundedRect(-25, -10, 50, 20, 6);
-    // Roof
-    carBody.fillStyle(0xcc3050, 1);
-    carBody.fillRoundedRect(-15, -18, 30, 10, 4);
-    // Wheels
-    carBody.fillStyle(0x333333, 1);
-    carBody.fillCircle(-15, 12, 6);
-    carBody.fillCircle(15, 12, 6);
-    // Headlight
-    carBody.fillStyle(0xffd700, 1);
-    carBody.fillCircle(25, -2, 3);
-
-    carContainer.add(carBody);
+    // Glossy cartoon hero car, consistent with the in-game pieces
+    drawVehicle(this, carContainer, {
+      w: 64, h: 30, orientation: 'horizontal', color: COLORS.playerCar, isPlayer: false,
+    });
+    // little wheels under the body
+    const wheels = this.add.graphics();
+    wheels.fillStyle(0x2b2b2b, 1);
+    wheels.fillRoundedRect(-22, 12, 14, 7, 3);
+    wheels.fillRoundedRect(8, 12, 14, 7, 3);
+    carContainer.add(wheels);
 
     // Animate car driving across
     this.tweens.add({
@@ -145,8 +158,9 @@ export default class MenuScene extends Phaser.Scene {
       fontSize: '14px',
       fontFamily: 'Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#4ecdc4'
+      color: HEX.secondary
     }).setOrigin(0.5).setAlpha(1);
+    text.setShadow(0, 1, '#ffffff', 2);
 
     this.tweens.add({
       targets: text,
@@ -164,74 +178,5 @@ export default class MenuScene extends Phaser.Scene {
       if (!progress || !progress.completed) return i;
     }
     return 1;
-  }
-
-  createButton(x, y, width, height, text, color, callback, isDisabled = false) {
-    const container = this.add.container(x, y);
-
-    // Button shadow
-    const shadow = this.add.graphics();
-    shadow.fillStyle(0x000000, 0.35);
-    shadow.fillRoundedRect(-width / 2, -height / 2 + 5, width, height, 14);
-
-    // Glossy gradient button background
-    const darker = Phaser.Display.Color.IntegerToColor(color).darken(22).color;
-    const bg = this.add.graphics();
-    bg.fillStyle(color, isDisabled ? 0.55 : 1);
-    bg.fillRoundedRect(-width / 2, -height / 2, width, height, 14);
-    bg.fillGradientStyle(color, color, darker, darker, isDisabled ? 0.55 : 1);
-    bg.fillRoundedRect(-width / 2, -height / 2, width, height, 14);
-    // top highlight gloss
-    bg.fillStyle(0xffffff, isDisabled ? 0.05 : 0.16);
-    bg.fillRoundedRect(-width / 2 + 4, -height / 2 + 4, width - 8, height * 0.42, 10);
-    // crisp border
-    bg.lineStyle(2, 0xffffff, isDisabled ? 0.06 : 0.18);
-    bg.strokeRoundedRect(-width / 2, -height / 2, width, height, 14);
-
-    // Button text
-    const btnText = this.add.text(0, 0, text, {
-      fontSize: '18px',
-      fontFamily: 'Arial Black, Arial, sans-serif',
-      fontStyle: 'bold',
-      color: isDisabled ? '#9a9ab0' : '#ffffff'
-    }).setOrigin(0.5);
-    btnText.setShadow(0, 2, '#00000066', 2);
-
-    container.add([shadow, bg, btnText]);
-    container.setSize(width, height);
-    container.setInteractive({ useHandCursor: true });
-
-    container.on('pointerdown', () => {
-      this.tweens.add({
-        targets: container,
-        scaleX: 0.95,
-        scaleY: 0.95,
-        duration: ANIM.buttonPress,
-        yoyo: true,
-        onComplete: callback
-      });
-    });
-
-    container.on('pointerover', () => {
-      if (!isDisabled) container.setScale(1.02);
-    });
-
-    container.on('pointerout', () => {
-      container.setScale(1);
-    });
-
-    // Entrance animation
-    container.setAlpha(0);
-    container.y += 20;
-    this.tweens.add({
-      targets: container,
-      alpha: 1,
-      y: y,
-      duration: 350,
-      delay: 200 + Math.random() * 200,
-      ease: 'Back.easeOut'
-    });
-
-    return container;
   }
 }

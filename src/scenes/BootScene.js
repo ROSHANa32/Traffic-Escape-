@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { COLORS } from '../config/gameConfig.js';
+import { COLORS, HEX } from '../config/gameConfig.js';
+import { addBackground } from '../ui/Theme.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -11,34 +12,35 @@ export default class BootScene extends Phaser.Scene {
     const cx = width / 2;
     const cy = height / 2;
 
-    // Background
-    this.cameras.main.setBackgroundColor(COLORS.background);
+    // Bright sky background
+    addBackground(this, { cloudCount: 5 });
 
     // Loading title
     const loadingText = this.add.text(cx, cy - 70, 'GRIDLOCK GETAWAY', {
-      fontSize: '32px',
+      fontSize: '30px',
       fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#e94560'
+      color: HEX.player
     }).setOrigin(0.5);
-    loadingText.setShadow(0, 3, '#000000', 4);
+    loadingText.setShadow(0, 3, '#ffffff', 4);
 
-    const tagline = this.add.text(cx, cy - 40, 'Clear the path. Escape the grid.', {
+    const tagline = this.add.text(cx, cy - 38, 'Clear the path. Escape the grid.', {
       fontSize: '13px',
       fontFamily: 'Arial, sans-serif',
-      color: '#8c93b0'
+      fontStyle: 'bold',
+      color: HEX.text
     }).setOrigin(0.5);
 
-    // Rounded progress bar track
+    // Rounded progress bar track (light, on the sky)
     const barWidth = 280;
     const barHeight = 16;
     const barX = cx - barWidth / 2;
     const barY = cy + 20;
 
     const track = this.add.graphics();
-    track.fillStyle(0x0d1124, 1);
+    track.fillStyle(0xffffff, 0.75);
     track.fillRoundedRect(barX, barY - barHeight / 2, barWidth, barHeight, barHeight / 2);
-    track.lineStyle(1, 0x2a3357, 1);
+    track.lineStyle(2, COLORS.boardFrame, 0.2);
     track.strokeRoundedRect(barX, barY - barHeight / 2, barWidth, barHeight, barHeight / 2);
 
     // Progress bar fill (redrawn on progress)
@@ -49,7 +51,7 @@ export default class BootScene extends Phaser.Scene {
       fontSize: '15px',
       fontFamily: 'Arial, sans-serif',
       fontStyle: 'bold',
-      color: '#ffffff'
+      color: HEX.text
     }).setOrigin(0.5);
 
     // Update progress
@@ -57,7 +59,7 @@ export default class BootScene extends Phaser.Scene {
       barFill.clear();
       const w = Math.max(0, (barWidth - 6) * value);
       if (w > 0) {
-        barFill.fillStyle(COLORS.playerCar, 1);
+        barFill.fillStyle(COLORS.success, 1);
         barFill.fillRoundedRect(barX + 3, barY - barHeight / 2 + 3, w, barHeight - 6, (barHeight - 6) / 2);
         barFill.fillStyle(0xffffff, 0.25);
         barFill.fillRoundedRect(barX + 3, barY - barHeight / 2 + 3, w, (barHeight - 6) / 2, (barHeight - 6) / 2);
