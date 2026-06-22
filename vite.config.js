@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
 
+const base = process.env.GITHUB_PAGES ? '/Traffic-Escape-/' : './';
+
 export default defineConfig({
-  base: './',
+  base,
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
