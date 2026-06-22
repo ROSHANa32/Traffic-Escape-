@@ -142,9 +142,9 @@ function tier(level) {
 function vehicleCountForTarget(target) {
   if (target <= 4) return 3 + ri(2);
   if (target <= 8) return 5 + ri(2);
-  if (target <= 14) return 6 + ri(3);
-  if (target <= 22) return 8 + ri(3);
-  return 10 + ri(4);
+  if (target <= 12) return 7 + ri(2);
+  if (target <= 18) return 9 + ri(3);
+  return 11 + ri(4);
 }
 
 // Build a pool of solvable puzzles keyed by minMoves.
@@ -164,14 +164,6 @@ function addToPool(target, tries) {
   }
 }
 
-// Difficulty curve: desired minimal moves per level (smooth ramp 1 -> ~40).
-function desiredMoves(level) {
-  // piecewise smooth ramp across 120 levels
-  const frac = (level - 1) / 119;
-  const val = 1 + frac * 39; // 1 .. 40
-  return Math.max(1, Math.round(val));
-}
-
 // Seed the pool: generate many candidates across difficulty targets.
 console.error('Generating candidate pool...');
 for (let target = 1; target <= 32; target++) {
@@ -187,19 +179,39 @@ for (let pass = 0; pass < 3; pass++) {
   }
   console.error('top-up pass', pass + 1, 'distinct buckets:', buckets.size);
 }
-// Extra effort on the hard end (high move counts are rarer to find randomly).
-for (let pass = 0; pass < 1; pass++) {
-  for (let target = 14; target <= 28; target++) {
-    addToPool(target, 50);
+// Extra effort on the mid and hard bands (rarer to find randomly), so the
+// final sorted curve is well spread instead of clustering at a few move counts.
+for (let pass = 0; pass < 2; pass++) {
+  for (let target = 6; target <= 26; target++) {
+    addToPool(target, 55);
   }
-  console.error('hard-end pass', pass + 1);
+  console.error('mid/hard-end pass', pass + 1);
 }
 
-const available = new Map();
-for (const [k, arr] of buckets) available.set(k, [...arr]);
+const palette = [
+  0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d8ea,
+  0xf6ab6c, 0x7bed9f, 0xdfe6e9, 0x6c5ce7, 0xfdcb6e, 0x00b894, 0xe17055, 0x74b9ff,
+];
 
+// Selection: target a linear difficulty ramp from 1 up to the hardest puzzle
+// we actually found, drawing the nearest available puzzle (without replacement)
+// for each level, then sorting so the curve is strictly monotonic and evenly
+// spread across the whole difficulty range (no clustering at one move count).
+const allPuzzles = [];
+for (const [mm, arr] of buckets) {
+  for (const vehicles of arr) allPuzzles.push({ mm, vehicles });
+}
+allPuzzles.sort((a, b) => (a.mm - b.mm) || (a.vehicles.length - b.vehicles.length));
+const maxMM = allPuzzles.length ? allPuzzles[allPuzzles.length - 1].mm : 1;
+console.error('pool size:', allPuzzles.length, 'move range:',
+  allPuzzles.length ? `1..${maxMM}` : 'n/a');
+if (allPuzzles.length < 120) { console.error('FATAL: pool too small'); process.exit(1); }
+
+// rebuild a consumable map keyed by mm
+const available = new Map();
+for (const [mm, arr] of buckets) available.set(mm, [...arr]);
 function takeNearest(target) {
-  for (let radius = 0; radius <= 45; radius++) {
+  for (let radius = 0; radius <= maxMM + 5; radius++) {
     for (const cand of [target - radius, target + radius]) {
       if (cand < 1) continue;
       const arr = available.get(cand);
@@ -209,20 +221,13 @@ function takeNearest(target) {
   return null;
 }
 
-const palette = [
-  0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d8ea,
-  0xf6ab6c, 0x7bed9f, 0xdfe6e9, 0x6c5ce7, 0xfdcb6e, 0x00b894, 0xe17055, 0x74b9ff,
-];
-
 const picks = [];
 for (let level = 1; level <= 120; level++) {
-  const target = desiredMoves(level);
+  const target = Math.max(1, Math.round(1 + ((level - 1) / 119) * (maxMM - 1)));
   const picked = takeNearest(target);
   if (!picked) { console.error('FAILED to fill level', level, 'target', target); process.exit(1); }
   picks.push(picked);
 }
-// Sort selected puzzles by difficulty so progression is strictly monotonic
-// (minimal solution length, then vehicle congestion as a tie-breaker).
 picks.sort((a, b) => (a.mm - b.mm) || (a.vehicles.length - b.vehicles.length));
 
 const finalLevels = [];
