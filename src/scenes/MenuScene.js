@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLORS, ANIM } from '../config/gameConfig.js';
 import LevelManager from '../engine/LevelManager.js';
 import { createAmbientParticles } from '../ui/ParticleEffects.js';
+import { createRankMeter } from '../ui/RankMeter.js';
 
 export default class MenuScene extends Phaser.Scene {
   constructor() {
@@ -50,39 +51,23 @@ export default class MenuScene extends Phaser.Scene {
       align: 'center'
     }).setOrigin(0.5);
 
-    // Player rank badge
-    const completed = levelManager.getCompletedCount();
-    const totalStars = levelManager.getTotalStars();
-    const maxStars = levelManager.getMaxStars();
-    const totalLevels = levelManager.getTotalLevels();
-    const rank = this.calculateRank(completed, totalLevels, totalStars, maxStars);
+    // Player rank meter — ALWAYS visible to every user (new players see Rookie).
+    const meterY = height * 0.33;
+    createRankMeter(this, cx, meterY, {
+      width: Math.min(width * 0.84, 330),
+      levelManager,
+      animate: true,
+    });
 
-    // Rank badge display
-    if (completed > 0) {
-      const badgeY = height * 0.30;
-      this.add.text(cx - 40, badgeY, rank.icon, {
-        fontSize: '24px'
-      }).setOrigin(0.5);
-
-      this.add.text(cx + 10, badgeY, `${rank.name} | ${totalStars} Stars`, {
-        fontSize: '13px',
-        fontFamily: 'Arial, sans-serif',
-        fontStyle: 'bold',
-        color: rank.color
-      }).setOrigin(0, 0.5);
-    }
-
-    // Stats display
-    if (completed > 0) {
-      this.add.text(cx, height * 0.34, `${completed} levels completed`, {
-        fontSize: '13px',
-        fontFamily: 'Arial, sans-serif',
-        color: '#888888'
-      }).setOrigin(0.5);
-    }
+    // Tap-to-view hint for the leaderboard / full rank breakdown
+    this.add.text(cx, meterY + 50, 'Tap LEADERBOARD for full rankings', {
+      fontSize: '10px',
+      fontFamily: 'Arial, sans-serif',
+      color: '#6b7299'
+    }).setOrigin(0.5);
 
     // Menu buttons
-    const buttonStartY = height * 0.41;
+    const buttonStartY = height * 0.46;
     const buttonGap = height * 0.085;
     const buttonWidth = Math.min(width * 0.7, 280);
     const buttonHeight = 52;
@@ -119,20 +104,6 @@ export default class MenuScene extends Phaser.Scene {
 
     // Fade in
     this.cameras.main.fadeIn(ANIM.menuTransition);
-  }
-
-  calculateRank(completed, totalLevels, totalStars, maxStars) {
-    const completionPercent = totalLevels > 0 ? (completed / totalLevels) * 100 : 0;
-    const starPercent = maxStars > 0 ? (totalStars / maxStars) * 100 : 0;
-    const score = completionPercent * 0.6 + starPercent * 0.4;
-
-    if (score >= 90) return { name: 'CHAMPION', icon: '\u{1F3C6}', color: '#ffd700' };
-    if (score >= 75) return { name: 'MASTER', icon: '\u{1F48E}', color: '#e94560' };
-    if (score >= 60) return { name: 'EXPERT', icon: '\u{1F31F}', color: '#ff6b6b' };
-    if (score >= 45) return { name: 'ADVANCED', icon: '\u{1F525}', color: '#ffa502' };
-    if (score >= 30) return { name: 'SKILLED', icon: '\u26A1', color: '#4ecdc4' };
-    if (score >= 15) return { name: 'LEARNER', icon: '\u{1F4A1}', color: '#74b9ff' };
-    return { name: 'BEGINNER', icon: '\u{1F331}', color: '#95e1d3' };
   }
 
   createDrivingCar(width, height) {
@@ -200,21 +171,31 @@ export default class MenuScene extends Phaser.Scene {
 
     // Button shadow
     const shadow = this.add.graphics();
-    shadow.fillStyle(0x000000, 0.3);
-    shadow.fillRoundedRect(-width / 2 + 2, -height / 2 + 4, width, height, 12);
+    shadow.fillStyle(0x000000, 0.35);
+    shadow.fillRoundedRect(-width / 2, -height / 2 + 5, width, height, 14);
 
-    // Button background
+    // Glossy gradient button background
+    const darker = Phaser.Display.Color.IntegerToColor(color).darken(22).color;
     const bg = this.add.graphics();
-    bg.fillStyle(color, isDisabled ? 0.6 : 1);
-    bg.fillRoundedRect(-width / 2, -height / 2, width, height, 12);
+    bg.fillStyle(color, isDisabled ? 0.55 : 1);
+    bg.fillRoundedRect(-width / 2, -height / 2, width, height, 14);
+    bg.fillGradientStyle(color, color, darker, darker, isDisabled ? 0.55 : 1);
+    bg.fillRoundedRect(-width / 2, -height / 2, width, height, 14);
+    // top highlight gloss
+    bg.fillStyle(0xffffff, isDisabled ? 0.05 : 0.16);
+    bg.fillRoundedRect(-width / 2 + 4, -height / 2 + 4, width - 8, height * 0.42, 10);
+    // crisp border
+    bg.lineStyle(2, 0xffffff, isDisabled ? 0.06 : 0.18);
+    bg.strokeRoundedRect(-width / 2, -height / 2, width, height, 14);
 
     // Button text
     const btnText = this.add.text(0, 0, text, {
       fontSize: '18px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
-      color: isDisabled ? '#888888' : '#ffffff'
+      color: isDisabled ? '#9a9ab0' : '#ffffff'
     }).setOrigin(0.5);
+    btnText.setShadow(0, 2, '#00000066', 2);
 
     container.add([shadow, bg, btnText]);
     container.setSize(width, height);
