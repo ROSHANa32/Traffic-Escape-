@@ -3,16 +3,7 @@ import { COLORS } from '../config/gameConfig.js';
 import LevelManager from '../engine/LevelManager.js';
 import StorageManager from '../utils/StorageManager.js';
 import { createConfetti, createSparkle } from '../ui/ParticleEffects.js';
-
-const RANK_TIERS = [
-  { name: 'Beginner', icon: '\u{1F331}', color: '#95e1d3', threshold: 0 },
-  { name: 'Learner', icon: '\u{1F4A1}', color: '#74b9ff', threshold: 15 },
-  { name: 'Skilled', icon: '\u26A1', color: '#4ecdc4', threshold: 30 },
-  { name: 'Advanced', icon: '\u{1F525}', color: '#ffa502', threshold: 45 },
-  { name: 'Expert', icon: '\u{1F31F}', color: '#ff6b6b', threshold: 60 },
-  { name: 'Master', icon: '\u{1F48E}', color: '#e94560', threshold: 75 },
-  { name: 'Champion', icon: '\u{1F3C6}', color: '#ffd700', threshold: 90 },
-];
+import { RANK_TIERS } from '../engine/RankSystem.js';
 
 export default class LeaderboardScene extends Phaser.Scene {
   constructor() {

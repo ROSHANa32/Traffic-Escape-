@@ -1,7 +1,7 @@
 {
-  "name": "traffic-escape",
+  "name": "gridlock-getaway",
   "version": "1.0.0",
-  "description": "Traffic Escape - A grid-based puzzle game where you clear the path for your car to escape",
+  "description": "Gridlock Getaway - a grid-based puzzle game where you slide blocking vehicles aside to clear a path for your car to escape",
   "type": "module",
   "scripts": {
     "dev": "vite",

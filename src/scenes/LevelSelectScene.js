@@ -19,7 +19,7 @@ export default class LevelSelectScene extends Phaser.Scene {
       fontSize: '18px',
       fontFamily: 'Arial, sans-serif',
       color: '#ffffff'
-    }).setInteractive();
+    }).setInteractive({ useHandCursor: true });
     backBtn.on('pointerdown', () => this.scene.start('MenuScene'));
 
     this.add.text(width / 2, 40, 'Select Level', {
@@ -63,14 +63,26 @@ export default class LevelSelectScene extends Phaser.Scene {
 
       if (startLevel > totalLevels) break;
 
-      // Section header
-      const sectionHeader = this.add.text(20, currentY, diff.label, {
+      // Section header with a difficulty color dot and level range
+      const dot = this.add.graphics();
+      dot.fillStyle(diff.color, 1);
+      dot.fillCircle(28, currentY + 8, 5);
+      container.add(dot);
+
+      const sectionHeader = this.add.text(42, currentY, diff.label, {
         fontSize: '16px',
         fontFamily: 'Arial, sans-serif',
         fontStyle: 'bold',
         color: Phaser.Display.Color.IntegerToColor(diff.color).rgba
       });
       container.add(sectionHeader);
+
+      const rangeLabel = this.add.text(width - 20, currentY + 8, `${startLevel}-${actualEnd}`, {
+        fontSize: '12px',
+        fontFamily: 'Arial, sans-serif',
+        color: '#6b7299'
+      }).setOrigin(1, 0.5);
+      container.add(rangeLabel);
       currentY += 30;
 
       // Level buttons grid

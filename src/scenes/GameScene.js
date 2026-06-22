@@ -4,6 +4,7 @@ import GameState from '../engine/GameState.js';
 import LevelManager from '../engine/LevelManager.js';
 import StorageManager from '../utils/StorageManager.js';
 import { createConfetti, createSparkle } from '../ui/ParticleEffects.js';
+import { createRankChip } from '../ui/RankMeter.js';
 
 const TUTORIAL_HINTS = {
   1: 'Drag vehicles to clear the path for the red car',
@@ -80,6 +81,9 @@ export default class GameScene extends Phaser.Scene {
       fontFamily: 'Arial, sans-serif',
       color: '#aaaaaa'
     }).setOrigin(1, 0.5);
+
+    // Rank chip — keeps the player's rank visible during gameplay too
+    createRankChip(this, width / 2, headerY + 26, { levelManager: this.levelManager });
   }
 
   createGrid() {
