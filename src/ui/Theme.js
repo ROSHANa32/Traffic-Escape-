@@ -2,15 +2,18 @@ import Phaser from 'phaser';
 import { COLORS, HEX, ANIM } from '../config/gameConfig.js';
 
 /**
- * Shared visual helpers that give every scene the same bright, polished,
- * Play-Store-style look. Everything is drawn programmatically with Phaser
- * graphics so there are no external/trademarked assets.
+ * Shared visual helpers that give every scene the same polished, casual
+ * "Traffic Escape!" look — a soft foggy-daylight sky, a city block surround
+ * (pitched-roof houses, trees, grass), grey asphalt roads, and glossy overhead
+ * cartoon cars. Everything is drawn programmatically with Phaser graphics so
+ * there are no external/trademarked assets.
  */
 
 /**
- * Paints the cheerful sky-blue gradient backdrop with a soft grass band and a
- * few drifting clouds. Call this first in every scene's create()/preload().
- * Returns nothing; all elements sit at a negative depth behind the UI.
+ * Paints the soft, hazy daylight backdrop with a grass band, a sprinkling of
+ * little houses + trees along the bottom, and a few drifting fog wisps. Call
+ * this first in every scene's create()/preload(). All elements sit at a
+ * negative depth behind the UI.
  */
 export function addBackground(scene, options = {}) {
   const { width, height } = scene.cameras.main;
@@ -20,29 +23,133 @@ export function addBackground(scene, options = {}) {
   sky.fillGradientStyle(COLORS.bgTop, COLORS.bgTop, COLORS.bgBottom, COLORS.bgBottom, 1);
   sky.fillRect(0, 0, width, height);
 
-  // soft grass band along the very bottom for a grounded, friendly feel
-  const groundH = Math.max(36, height * 0.06);
-  const ground = scene.add.graphics().setDepth(-99);
+  // grass band along the bottom — the city sits on it
+  const groundH = Math.max(70, height * 0.12);
+  const ground = scene.add.graphics().setDepth(-95);
   ground.fillStyle(COLORS.ground, 1);
   ground.fillRect(0, height - groundH, width, groundH);
-  ground.fillStyle(0xffffff, 0.12);
-  ground.fillRect(0, height - groundH, width, 4);
+  ground.fillStyle(COLORS.grassDark, 0.5);
+  ground.fillRect(0, height - groundH, width, 5);
+
+  // a friendly little skyline of houses + trees along the grass band
+  if (options.city !== false) {
+    drawCityStrip(scene, 0, height - groundH + 6, width, -94);
+  }
 
   if (options.clouds !== false) {
-    addClouds(scene, width, height, options.cloudCount != null ? options.cloudCount : 4);
+    addClouds(scene, width, height, options.cloudCount != null ? options.cloudCount : 3);
   }
 }
 
-/** A handful of slow-drifting soft clouds for atmosphere. */
-export function addClouds(scene, width, height, count = 4) {
+/** A row of small houses interspersed with trees, sitting on the grass band. */
+export function drawCityStrip(scene, x, baseY, width, depth = -94) {
+  let cx = x + 18;
+  let i = 0;
+  while (cx < x + width - 10) {
+    if (i % 3 === 1) {
+      const t = drawTree(scene, Phaser.Math.Between(14, 18)).setDepth(depth);
+      t.setPosition(cx, baseY - 4);
+      cx += 34;
+    } else {
+      const w = Phaser.Math.Between(34, 46);
+      const h = Phaser.Math.Between(26, 36);
+      const house = drawHouse(scene, w, h, i % 2 === 0).setDepth(depth);
+      house.setPosition(cx + w / 2, baseY - h / 2);
+      cx += w + 12;
+    }
+    i++;
+  }
+}
+
+/** A single cartoon house (cream wall + pitched roof) as a Container. */
+export function drawHouse(scene, w, h, brownRoof = true) {
+  const c = scene.add.container(0, 0);
+  const g = scene.add.graphics();
+  const wall = brownRoof ? COLORS.houseWall : COLORS.houseWallAlt;
+  const roof = brownRoof ? COLORS.roofBrown : COLORS.roofDark;
+
+  // soft shadow on the grass
+  g.fillStyle(0x2b3a2b, 0.12);
+  g.fillEllipse(0, h / 2 + 3, w * 1.1, 8);
+  // wall
+  g.fillStyle(wall, 1);
+  g.fillRoundedRect(-w / 2, -h / 2 + h * 0.34, w, h * 0.66, 3);
+  // pitched roof (triangle overhanging the wall)
+  g.fillStyle(roof, 1);
+  g.fillTriangle(-w / 2 - 3, -h / 2 + h * 0.34, w / 2 + 3, -h / 2 + h * 0.34, 0, -h / 2);
+  // door + window
+  g.fillStyle(roof, 0.85);
+  g.fillRoundedRect(-w * 0.14, h * 0.06, w * 0.28, h * 0.28, 2);
+  g.fillStyle(0xbfe2f0, 0.95);
+  g.fillRoundedRect(w * 0.12, -h * 0.02, w * 0.2, w * 0.2, 2);
+  c.add(g);
+  return c;
+}
+
+/** A single round cartoon tree as a Container. */
+export function drawTree(scene, r = 16) {
+  const c = scene.add.container(0, 0);
+  const g = scene.add.graphics();
+  g.fillStyle(0x2b3a2b, 0.12);
+  g.fillEllipse(0, r * 1.1, r * 1.4, 6);
+  g.fillStyle(COLORS.treeTrunk, 1);
+  g.fillRoundedRect(-r * 0.16, 0, r * 0.32, r * 1.1, 2);
+  g.fillStyle(COLORS.treeLeafDark, 1);
+  g.fillCircle(0, -r * 0.2, r);
+  g.fillStyle(COLORS.treeLeaf, 1);
+  g.fillCircle(-r * 0.3, -r * 0.45, r * 0.7);
+  g.fillCircle(r * 0.35, -r * 0.3, r * 0.6);
+  c.add(g);
+  return c;
+}
+
+/**
+ * Draws the chunky, slightly-tilted golden "TRAFFIC ESCAPE!" wordmark centred
+ * at (x, y) as a Container. An original stylized text treatment — bold filled
+ * lettering with a dark outline and a soft drop shadow (no trademarked font).
+ *
+ * @returns {Phaser.GameObjects.Container}
+ */
+export function drawTitle(scene, x, y, opts = {}) {
+  const fontSize = opts.fontSize || 52;
+  const container = scene.add.container(x, y);
+  const style = {
+    fontSize: fontSize + 'px',
+    fontFamily: 'Arial Black, Arial, sans-serif',
+    fontStyle: 'bold',
+    color: HEX.titleFill,
+    align: 'center',
+    stroke: HEX.titleStroke,
+    strokeThickness: Math.max(5, Math.round(fontSize * 0.14)),
+  };
+
+  // soft drop shadow underneath
+  const shadow = scene.add.text(0, 4, 'TRAFFIC\nESCAPE!', {
+    ...style, color: '#2a1d05', stroke: '#2a1d05',
+  }).setOrigin(0.5).setAlpha(0.35);
+  shadow.setLineSpacing(-fontSize * 0.12);
+
+  const title = scene.add.text(0, 0, 'TRAFFIC\nESCAPE!', style).setOrigin(0.5);
+  title.setLineSpacing(-fontSize * 0.12);
+  // subtle inner gloss along the top of the lettering
+  title.setShadow(0, 2, '#c9961c', 0, true, false);
+
+  container.add([shadow, title]);
+  container.setAngle(opts.angle != null ? opts.angle : -4);
+  container.setData('titleText', title);
+  return container;
+}
+
+/** A handful of slow-drifting soft fog wisps for atmosphere. */
+export function addClouds(scene, width, height, count = 3) {
   for (let i = 0; i < count; i++) {
-    const cy = Phaser.Math.Between(Math.round(height * 0.05), Math.round(height * 0.45));
-    const scale = Phaser.Math.FloatBetween(0.7, 1.3);
+    const cy = Phaser.Math.Between(Math.round(height * 0.05), Math.round(height * 0.4));
+    const scale = Phaser.Math.FloatBetween(0.8, 1.5);
     const cloud = drawCloud(scene).setDepth(-98);
-    cloud.setScale(scale).setAlpha(0.9);
+    cloud.setScale(scale).setAlpha(0.7);
     cloud.x = Phaser.Math.Between(0, width);
     cloud.y = cy;
-    const speed = Phaser.Math.Between(26000, 48000);
+    const speed = Phaser.Math.Between(30000, 52000);
     const drift = () => {
       cloud.x = -90;
       scene.tweens.add({
@@ -53,7 +160,6 @@ export function addClouds(scene, width, height, count = 4) {
         onComplete: drift,
       });
     };
-    // start partway across so they don't all line up
     scene.tweens.add({
       targets: cloud,
       x: width + 90,
@@ -64,7 +170,7 @@ export function addClouds(scene, width, height, count = 4) {
   }
 }
 
-/** A single fluffy cloud as a Container of overlapping white blobs. */
+/** A single fluffy cloud / fog wisp as a Container of overlapping white blobs. */
 export function drawCloud(scene) {
   const c = scene.add.container(0, 0);
   const g = scene.add.graphics();
@@ -94,7 +200,7 @@ export function glossyButton(scene, x, y, w, h, label, color, onClick, opts = {}
 
   // drop shadow
   const shadow = scene.add.graphics();
-  shadow.fillStyle(0x123047, disabled ? 0.12 : 0.28);
+  shadow.fillStyle(0x1b2430, disabled ? 0.12 : 0.28);
   shadow.fillRoundedRect(-w / 2, -h / 2 + 6, w, h, radius);
 
   // body gradient
@@ -181,25 +287,34 @@ export function headerChip(scene, x, y, w, h, opts = {}) {
 }
 
 /**
- * Draws a glossy, top-down cartoon vehicle into the given Container, centred at
- * its origin. Used by GameScene for the board pieces and MenuScene for the
- * decorative driving car so the art style is consistent everywhere.
+ * Draws a glossy, top-down cartoon car into the given Container, centred at its
+ * origin. Non-player cars are rendered white / light-grey (regardless of the
+ * hue baked into level data) with a soft blue shadow, window highlights and a
+ * directional ROOF ARROW showing the axis the car can slide along. The hero
+ * car is bright yellow/orange with a forward arrow toward the exit. Used by
+ * GameScene for the board pieces and MenuScene for the decorative driving car.
  *
  * @param {Phaser.GameObjects.Container} container
- * @param {object} cfg { w, h, orientation, color, isPlayer }
+ * @param {object} cfg { w, h, orientation, color, isPlayer, tintIndex }
  */
 export function drawVehicle(scene, container, cfg) {
-  const { w, h, orientation = 'horizontal', color, isPlayer = false } = cfg;
+  const { w, h, orientation = 'horizontal', isPlayer = false, tintIndex = 0 } = cfg;
   const horizontal = orientation === 'horizontal';
-  const baseColor = Phaser.Display.Color.IntegerToColor(color);
-  const dark = baseColor.clone().darken(24).color;
-  const darker = baseColor.clone().darken(42).color;
-  const light = baseColor.clone().brighten(28).color;
-  const radius = Math.min(w, h) * 0.32;
 
-  // contact shadow
+  // Hero is yellow/orange; every other car is a glossy white/light-grey.
+  const colorInt = isPlayer
+    ? COLORS.playerCar
+    : COLORS.carWhites[Math.abs(tintIndex) % COLORS.carWhites.length];
+
+  const baseColor = Phaser.Display.Color.IntegerToColor(colorInt);
+  const dark = baseColor.clone().darken(isPlayer ? 22 : 12).color;
+  const darker = baseColor.clone().darken(isPlayer ? 40 : 26).color;
+  const light = baseColor.clone().brighten(isPlayer ? 24 : 12).color;
+  const radius = Math.min(w, h) * 0.34;
+
+  // soft blue contact shadow
   const shadow = scene.add.graphics();
-  shadow.fillStyle(0x123047, 0.22);
+  shadow.fillStyle(COLORS.carShadow, 0.35);
   shadow.fillRoundedRect(-w / 2 + 3, -h / 2 + 5, w, h, radius);
   container.add(shadow);
 
@@ -211,35 +326,35 @@ export function drawVehicle(scene, container, cfg) {
     body.fillGradientStyle(light, dark, light, dark, 1);
   }
   body.fillRoundedRect(-w / 2, -h / 2, w, h, radius);
-  // darker chassis rim
-  body.lineStyle(2, darker, 0.6);
+  // chassis rim
+  body.lineStyle(2, darker, isPlayer ? 0.55 : 0.4);
   body.strokeRoundedRect(-w / 2, -h / 2, w, h, radius);
   container.add(body);
 
-  // cabin / windshield glass (a lighter inset capsule running along the length)
+  // cabin / windshield glass (a darker tinted capsule running along the length)
   const glass = scene.add.graphics();
-  glass.fillStyle(0xdff3ff, 0.85);
-  const inset = Math.min(w, h) * 0.22;
+  glass.fillStyle(0x9fc4dd, 0.92);
+  const inset = Math.min(w, h) * 0.2;
   if (horizontal) {
-    const gw = w * 0.42;
+    const gw = w * 0.4;
     glass.fillRoundedRect(-gw / 2, -h / 2 + inset, gw, h - inset * 2, radius * 0.5);
   } else {
-    const gh = h * 0.42;
+    const gh = h * 0.4;
     glass.fillRoundedRect(-w / 2 + inset, -gh / 2, w - inset * 2, gh, radius * 0.5);
   }
   // window divider
-  glass.fillStyle(darker, 0.35);
+  glass.fillStyle(darker, 0.3);
   if (horizontal) glass.fillRect(-1, -h / 2 + inset, 2, h - inset * 2);
   else glass.fillRect(-w / 2 + inset, -1, w - inset * 2, 2);
   container.add(glass);
 
   // glossy top highlight strip
   const gloss = scene.add.graphics();
-  gloss.fillStyle(0xffffff, 0.22);
+  gloss.fillStyle(0xffffff, 0.3);
   if (horizontal) {
-    gloss.fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w - 8, h * 0.26, radius * 0.5);
+    gloss.fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w - 8, h * 0.22, radius * 0.5);
   } else {
-    gloss.fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w * 0.32, h - 8, radius * 0.5);
+    gloss.fillRoundedRect(-w / 2 + 4, -h / 2 + 4, w * 0.28, h - 8, radius * 0.5);
   }
   container.add(gloss);
 
@@ -256,15 +371,17 @@ export function drawVehicle(scene, container, cfg) {
   }
   container.add(lights);
 
-  // the hero car gets a small forward arrow so the goal is obvious
-  if (isPlayer) {
-    const arrow = scene.add.text(
-      horizontal ? w * 0.18 : 0,
-      horizontal ? 0 : -h * 0.18,
-      horizontal ? '\u25B6' : '\u25B2',
-      { fontSize: Math.round(Math.min(w, h) * 0.34) + 'px', color: '#ffffff' }
-    ).setOrigin(0.5);
-    arrow.setShadow(0, 1, '#7a1414', 2);
-    container.add(arrow);
-  }
+  // directional ROOF ARROW — shows the axis the car can slide along. The hero
+  // points forward (toward the exit); other cars get a double-headed arrow.
+  const arrowColor = isPlayer ? '#ffffff' : '#3a4250';
+  const glyph = isPlayer
+    ? (horizontal ? '\u25B6' : '\u25B2')          // ▶ / ▲ forward
+    : (horizontal ? '\u2194' : '\u2195');          // ↔ / ↕ both ways
+  const arrow = scene.add.text(0, 0, glyph, {
+    fontSize: Math.round(Math.min(w, h) * (isPlayer ? 0.4 : 0.46)) + 'px',
+    fontStyle: 'bold',
+    color: arrowColor,
+  }).setOrigin(0.5);
+  arrow.setShadow(0, 1, isPlayer ? '#7a4a00' : '#ffffff', 2);
+  container.add(arrow);
 }

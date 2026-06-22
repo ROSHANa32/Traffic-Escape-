@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS, HEX } from '../config/gameConfig.js';
-import { addBackground } from '../ui/Theme.js';
+import { addBackground, drawTitle } from '../ui/Theme.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -12,19 +12,13 @@ export default class BootScene extends Phaser.Scene {
     const cx = width / 2;
     const cy = height / 2;
 
-    // Bright sky background
-    addBackground(this, { cloudCount: 5 });
+    // Bright, hazy daylight background with city + grass
+    addBackground(this, { cloudCount: 4 });
 
-    // Loading title
-    const loadingText = this.add.text(cx, cy - 70, 'GRIDLOCK GETAWAY', {
-      fontSize: '30px',
-      fontFamily: 'Arial Black, Arial, sans-serif',
-      fontStyle: 'bold',
-      color: HEX.player
-    }).setOrigin(0.5);
-    loadingText.setShadow(0, 3, '#ffffff', 4);
+    // Loading title — golden "TRAFFIC ESCAPE!" wordmark
+    const loadingText = drawTitle(this, cx, cy - 80, { fontSize: 40, angle: -4 });
 
-    const tagline = this.add.text(cx, cy - 38, 'Clear the path. Escape the grid.', {
+    const tagline = this.add.text(cx, cy - 30, 'Free your car from the traffic jam!', {
       fontSize: '13px',
       fontFamily: 'Arial, sans-serif',
       fontStyle: 'bold',

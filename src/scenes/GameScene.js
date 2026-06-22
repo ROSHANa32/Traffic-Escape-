@@ -5,12 +5,12 @@ import LevelManager from '../engine/LevelManager.js';
 import StorageManager from '../utils/StorageManager.js';
 import { createConfetti, createSparkle } from '../ui/ParticleEffects.js';
 import { createRankChip } from '../ui/RankMeter.js';
-import { addBackground, glossyButton, drawVehicle } from '../ui/Theme.js';
+import { addBackground, glossyButton, drawVehicle, drawHouse, drawTree } from '../ui/Theme.js';
 
 const TUTORIAL_HINTS = {
-  1: 'Drag vehicles to clear the path for the red car',
-  2: 'Vehicles only move along their orientation',
-  3: 'Get the red car to the EXIT arrow on the right'
+  1: 'Drag cars to clear the path for the yellow car',
+  2: 'Cars only move along their roof arrow direction',
+  3: 'Get the yellow car to the EXIT arrow on the right'
 };
 
 export default class GameScene extends Phaser.Scene {
@@ -110,39 +110,114 @@ export default class GameScene extends Phaser.Scene {
   createGrid() {
     const bx = this.gridX;
     const by = this.gridY;
-    const size = this.cellSize * GRID_SIZE;
+    const cs = this.cellSize;
+    const size = cs * GRID_SIZE;
     const framePad = 12;
 
-    // Outer parking-lot frame (dark slate with a top bevel highlight)
+    // --- Grass apron + a few framing houses/trees around the intersection ---
+    const apron = this.add.graphics();
+    apron.fillStyle(COLORS.grass, 1);
+    apron.fillRoundedRect(bx - framePad - 10, by - framePad - 10, size + (framePad + 10) * 2, size + (framePad + 10) * 2, 24);
+    apron.fillStyle(COLORS.grassDark, 0.4);
+    apron.fillRoundedRect(bx - framePad - 10, by + size + framePad - 4, size + (framePad + 10) * 2, 14, 12);
+
+    // Outer curb frame (dark) with a top bevel highlight
     const frame = this.add.graphics();
-    frame.fillStyle(0x123047, 0.25);
-    frame.fillRoundedRect(bx - framePad, by - framePad + 5, size + framePad * 2, size + framePad * 2, 20);
+    frame.fillStyle(0x1b2430, 0.25);
+    frame.fillRoundedRect(bx - framePad, by - framePad + 5, size + framePad * 2, size + framePad * 2, 18);
     frame.fillStyle(COLORS.boardFrame, 1);
-    frame.fillRoundedRect(bx - framePad, by - framePad, size + framePad * 2, size + framePad * 2, 20);
+    frame.fillRoundedRect(bx - framePad, by - framePad, size + framePad * 2, size + framePad * 2, 18);
     frame.fillStyle(COLORS.boardFrameLight, 1);
     frame.fillRoundedRect(bx - framePad + 4, by - framePad + 4, size + framePad * 2 - 8, 8, 8);
 
-    // Sandy board surface
+    // Grey asphalt road surface (the whole board)
     const surface = this.add.graphics();
     surface.fillStyle(COLORS.boardSurface, 1);
-    surface.fillRoundedRect(bx - 4, by - 4, size + 8, size + 8, 12);
-
-    // Checkerboard cell tint + soft grid lines
-    const cells = this.add.graphics();
+    surface.fillRoundedRect(bx - 4, by - 4, size + 8, size + 8, 10);
+    // faint alternating asphalt patches for texture
     for (let row = 0; row < GRID_SIZE; row++) {
       for (let col = 0; col < GRID_SIZE; col++) {
         if ((row + col) % 2 === 0) {
-          cells.fillStyle(COLORS.boardSurfaceAlt, 0.55);
-          cells.fillRect(bx + col * this.cellSize, by + row * this.cellSize, this.cellSize, this.cellSize);
+          surface.fillStyle(COLORS.boardSurfaceAlt, 0.4);
+          surface.fillRect(bx + col * cs, by + row * cs, cs, cs);
         }
       }
     }
-    cells.lineStyle(2, COLORS.gridLines, 0.9);
-    for (let i = 0; i <= GRID_SIZE; i++) {
-      cells.lineBetween(bx, by + i * this.cellSize, bx + size, by + i * this.cellSize);
-      cells.lineBetween(bx + i * this.cellSize, by, bx + i * this.cellSize, by + size);
+
+    // --- Carve the road into a CROSS / PLUS: grass "city blocks" in the four
+    // corners leave a vertical road arm (cols 2-3) crossing a horizontal road
+    // arm (rows 2-3). The horizontal arm carries the exit row. ---
+    const block = 2 * cs;            // each corner block is 2x2 cells
+    const corners = [
+      { x: bx, y: by },                                   // top-left
+      { x: bx + size - block, y: by },                    // top-right
+      { x: bx, y: by + size - block },                    // bottom-left
+      { x: bx + size - block, y: by + size - block },     // bottom-right
+    ];
+    const blocks = this.add.graphics();
+    for (const c of corners) {
+      blocks.fillStyle(0x1b2430, 0.18);
+      blocks.fillRoundedRect(c.x + 3, c.y + 5, block - 6, block - 6, 8);
+      blocks.fillStyle(COLORS.cityBlock, 1);
+      blocks.fillRoundedRect(c.x + 3, c.y + 3, block - 6, block - 6, 8);
+      blocks.fillStyle(COLORS.grassDark, 0.35);
+      blocks.fillRoundedRect(c.x + 3, c.y + block - 12, block - 6, 10, 6);
     }
-    cells.strokeRoundedRect(bx, by, size, size, 4);
+    // tiny houses / trees on the corner blocks for the cityscape feel
+    for (let i = 0; i < corners.length; i++) {
+      const c = corners[i];
+      const cxp = c.x + block / 2;
+      const cyp = c.y + block / 2;
+      if (i % 2 === 0) {
+        const house = drawHouse(this, cs * 0.95, cs * 0.8, i % 4 === 0);
+        house.setPosition(cxp, cyp - 2);
+        const tree = drawTree(this, cs * 0.28);
+        tree.setPosition(cxp + block * 0.28, cyp + block * 0.18);
+      } else {
+        const tree1 = drawTree(this, cs * 0.34);
+        tree1.setPosition(cxp - block * 0.18, cyp - block * 0.05);
+        const house = drawHouse(this, cs * 0.8, cs * 0.7, i % 4 === 1);
+        house.setPosition(cxp + block * 0.22, cyp + block * 0.12);
+      }
+    }
+
+    // --- White dashed lane markings down the centre of each road arm ---
+    const lanes = this.add.graphics();
+    const vCenterX = bx + 3 * cs; // between cols 2 and 3
+    const hCenterY = by + 3 * cs; // between rows 2 and 3
+    this.drawDashedLine(lanes, vCenterX, by, vCenterX, by + size, true);
+    this.drawDashedLine(lanes, bx, hCenterY, bx + size, hCenterY, false);
+
+    // crisp white edge lines where the asphalt meets the grass blocks
+    const edges = this.add.graphics();
+    edges.lineStyle(3, COLORS.laneMarking, 0.85);
+    // vertical arm side edges
+    edges.lineBetween(bx + 2 * cs, by, bx + 2 * cs, by + 2 * cs);
+    edges.lineBetween(bx + 4 * cs, by, bx + 4 * cs, by + 2 * cs);
+    edges.lineBetween(bx + 2 * cs, by + 4 * cs, bx + 2 * cs, by + size);
+    edges.lineBetween(bx + 4 * cs, by + 4 * cs, bx + 4 * cs, by + size);
+    // horizontal arm side edges
+    edges.lineBetween(bx, by + 2 * cs, bx + 2 * cs, by + 2 * cs);
+    edges.lineBetween(bx + 4 * cs, by + 2 * cs, bx + size, by + 2 * cs);
+    edges.lineBetween(bx, by + 4 * cs, bx + 2 * cs, by + 4 * cs);
+    edges.lineBetween(bx + 4 * cs, by + 4 * cs, bx + size, by + 4 * cs);
+  }
+
+  /** Draws a white dashed centre line between (x1,y1) and (x2,y2). */
+  drawDashedLine(g, x1, y1, x2, y2, vertical) {
+    g.fillStyle(COLORS.laneMarking, 0.9);
+    const dashLen = Math.max(10, this.cellSize * 0.34);
+    const gap = dashLen * 0.7;
+    const thick = 4;
+    if (vertical) {
+      for (let y = y1 + gap; y < y2 - dashLen; y += dashLen + gap) {
+        g.fillRoundedRect(x1 - thick / 2, y, thick, dashLen, thick / 2);
+      }
+    } else {
+      for (let x = x1 + gap; x < x2 - dashLen; x += dashLen + gap) {
+        g.fillRoundedRect(x, y1 - thick / 2, dashLen, thick, thick / 2);
+      }
+    }
   }
 
   createExitIndicator() {
@@ -151,7 +226,7 @@ export default class GameScene extends Phaser.Scene {
     const exitY = this.gridY + EXIT_ROW * this.cellSize + this.cellSize / 2;
     const half = this.cellSize / 2;
 
-    // Gap in the dark frame on the player's row = the open exit gate
+    // Gap in the dark curb on the player's row = the open exit gate (asphalt)
     const gate = this.add.graphics();
     gate.fillStyle(COLORS.boardSurface, 1);
     gate.fillRect(this.gridX + size - 2, exitY - half + 3, 22, this.cellSize - 6);
@@ -187,12 +262,13 @@ export default class GameScene extends Phaser.Scene {
   }
 
   createVehicles() {
-    for (const vehicle of this.gameState.grid.vehicles) {
-      this.createVehicleSprite(vehicle);
+    const vehicles = this.gameState.grid.vehicles;
+    for (let i = 0; i < vehicles.length; i++) {
+      this.createVehicleSprite(vehicles[i], i);
     }
   }
 
-  createVehicleSprite(vehicle) {
+  createVehicleSprite(vehicle, index = 0) {
     const x = this.gridX + vehicle.col * this.cellSize;
     const y = this.gridY + vehicle.row * this.cellSize;
 
@@ -208,13 +284,15 @@ export default class GameScene extends Phaser.Scene {
       y + (vehicle.orientation === 'vertical' ? vHeight / 2 + 3 : this.cellSize / 2)
     );
 
-    // Glossy cartoon vehicle (shared renderer keeps the art consistent)
+    // Glossy cartoon car (shared renderer keeps the art consistent). Non-player
+    // cars render white/light-grey; the hero is the yellow/orange car.
     drawVehicle(this, container, {
       w: vWidth,
       h: vHeight,
       orientation: vehicle.orientation,
       color: vehicle.color,
       isPlayer: vehicle.isPlayer,
+      tintIndex: index,
     });
 
     container.setSize(vWidth, vHeight);

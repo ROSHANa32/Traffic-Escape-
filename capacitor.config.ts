@@ -2,7 +2,7 @@ import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.gridlockgetaway.puzzle',
-  appName: 'Gridlock Getaway',
+  appName: 'Traffic Escape!',
   webDir: 'dist',
   server: {
     androidScheme: 'https'

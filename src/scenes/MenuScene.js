@@ -3,7 +3,7 @@ import { COLORS, HEX, ANIM } from '../config/gameConfig.js';
 import LevelManager from '../engine/LevelManager.js';
 import { createAmbientParticles } from '../ui/ParticleEffects.js';
 import { createRankMeter } from '../ui/RankMeter.js';
-import { addBackground, glossyButton, drawVehicle } from '../ui/Theme.js';
+import { addBackground, glossyButton, drawVehicle, drawTitle } from '../ui/Theme.js';
 
 export default class MenuScene extends Phaser.Scene {
   constructor() {
@@ -25,17 +25,11 @@ export default class MenuScene extends Phaser.Scene {
     // Animated car driving across bottom
     this.createDrivingCar(width, height);
 
-    // Title
-    const title = this.add.text(cx, height * 0.13, 'GRIDLOCK\nGETAWAY', {
-      fontSize: Math.min(width * 0.12, 56) + 'px',
-      fontFamily: 'Arial Black, Arial, sans-serif',
-      fontStyle: 'bold',
-      color: HEX.player,
-      align: 'center',
-      stroke: '#ffffff',
-      strokeThickness: 6
-    }).setOrigin(0.5);
-    title.setShadow(0, 4, '#1c4a6e55', 6);
+    // Title — chunky, tilted golden "TRAFFIC ESCAPE!" wordmark
+    const title = drawTitle(this, cx, height * 0.14, {
+      fontSize: Math.min(width * 0.15, 60),
+      angle: -4,
+    });
 
     // Subtle title animation
     this.tweens.add({
@@ -48,7 +42,7 @@ export default class MenuScene extends Phaser.Scene {
     });
 
     // Subtitle
-    this.add.text(cx, height * 0.25, 'Clear the path. Escape the grid.', {
+    this.add.text(cx, height * 0.26, 'Free your car from the traffic jam!', {
       fontSize: Math.min(width * 0.04, 16) + 'px',
       fontFamily: 'Arial, sans-serif',
       fontStyle: 'bold',
@@ -129,9 +123,9 @@ export default class MenuScene extends Phaser.Scene {
     const carY = height - 56;
     const carContainer = this.add.container(-60, carY);
 
-    // Glossy cartoon hero car, consistent with the in-game pieces
+    // Glossy yellow hero car, consistent with the in-game pieces
     drawVehicle(this, carContainer, {
-      w: 64, h: 30, orientation: 'horizontal', color: COLORS.playerCar, isPlayer: false,
+      w: 64, h: 30, orientation: 'horizontal', color: COLORS.playerCar, isPlayer: true,
     });
     // little wheels under the body
     const wheels = this.add.graphics();
