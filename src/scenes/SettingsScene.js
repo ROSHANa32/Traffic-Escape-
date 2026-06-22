@@ -68,7 +68,7 @@ export default class SettingsScene extends Phaser.Scene {
 
     // Credits section
     const creditsY = height - 120;
-    this.add.text(cx, creditsY, 'Traffic Puzzle Escape', {
+    this.add.text(cx, creditsY, 'Gridlock Getaway', {
       fontSize: '16px',
       fontFamily: 'Arial, sans-serif',
       fontStyle: 'bold',

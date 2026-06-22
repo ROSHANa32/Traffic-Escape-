@@ -80,8 +80,7 @@ export function createRankMeter(scene, x, y, options = {}) {
   // --- Progress bar toward next rank ---
   const barX = textX;
   const barY = halfH - 20;
-  const barW = halfW + (halfW - 72) - 14; // from textX to right padding
-  const barWidth = (halfW - 14) - barX;
+  const barWidth = (halfW - 14) - barX; // from text column to right padding
   const barHeight = 9;
 
   const track = scene.add.graphics();
@@ -98,10 +97,27 @@ export function createRankMeter(scene, x, y, options = {}) {
     fill.fillRoundedRect(barX, barY, fillW, barHeight / 2, barHeight / 2);
     container.add(fill);
     if (animate) {
-      fill.scaleX = 0;
-      // scale around the left edge of the bar
-      fill.x = 0;
-      scene.tweens.add({ targets: fill, scaleX: 1, duration: 700, ease: 'Cubic.easeOut', delay: 150 });
+      // Grow the fill from the left edge of the track using a reveal mask.
+      const maskShape = scene.make.graphics({ x: 0, y: 0, add: false });
+      const mask = maskShape.createGeometryMask();
+      fill.setMask(mask);
+      const drawMask = (w) => {
+        maskShape.clear();
+        maskShape.fillStyle(0xffffff);
+        // mask geometry is in world space; offset by the meter container origin
+        maskShape.fillRect(x + barX, y + barY - 2, w, barHeight + 4);
+      };
+      const prog = { w: 0 };
+      drawMask(0);
+      scene.tweens.add({
+        targets: prog,
+        w: fillW,
+        duration: 700,
+        ease: 'Cubic.easeOut',
+        delay: 150,
+        onUpdate: () => drawMask(prog.w),
+        onComplete: () => { fill.clearMask(true); }
+      });
     }
   }
 
@@ -112,13 +128,11 @@ export function createRankMeter(scene, x, y, options = {}) {
   } else {
     caption = `${info.completed}/${info.totalLevels} levels  \u2022  Max rank reached!`;
   }
-  const captionText = scene.add.text(barX, barY - 13, caption, {
+  const captionText = scene.add.text(barX, barY - 9, caption, {
     fontSize: '10px',
     fontFamily: 'Arial, sans-serif',
     color: '#9aa0bd'
   }).setOrigin(0, 0.5);
-  // keep caption above the bar but inside card
-  captionText.setY(2);
   container.add(captionText);
 
   // subtle idle pulse on the badge so the meter feels alive

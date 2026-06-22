@@ -23,7 +23,7 @@ export default class MenuScene extends Phaser.Scene {
     this.createDrivingCar(width, height);
 
     // Title
-    const title = this.add.text(cx, height * 0.13, 'TRAFFIC\nESCAPE', {
+    const title = this.add.text(cx, height * 0.13, 'GRIDLOCK\nGETAWAY', {
       fontSize: Math.min(width * 0.12, 56) + 'px',
       fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',

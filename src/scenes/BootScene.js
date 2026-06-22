@@ -14,38 +14,61 @@ export default class BootScene extends Phaser.Scene {
     // Background
     this.cameras.main.setBackgroundColor(COLORS.background);
 
-    // Loading text
-    const loadingText = this.add.text(cx, cy - 50, 'TRAFFIC ESCAPE', {
+    // Loading title
+    const loadingText = this.add.text(cx, cy - 70, 'GRIDLOCK GETAWAY', {
       fontSize: '32px',
-      fontFamily: 'Arial, sans-serif',
+      fontFamily: 'Arial Black, Arial, sans-serif',
       fontStyle: 'bold',
       color: '#e94560'
     }).setOrigin(0.5);
+    loadingText.setShadow(0, 3, '#000000', 4);
 
-    // Progress bar background
-    const barWidth = 300;
-    const barHeight = 20;
-    const barBg = this.add.rectangle(cx, cy + 20, barWidth, barHeight, 0x333333).setOrigin(0.5);
+    const tagline = this.add.text(cx, cy - 40, 'Clear the path. Escape the grid.', {
+      fontSize: '13px',
+      fontFamily: 'Arial, sans-serif',
+      color: '#8c93b0'
+    }).setOrigin(0.5);
 
-    // Progress bar fill
-    const barFill = this.add.rectangle(cx - barWidth / 2, cy + 20, 0, barHeight - 4, COLORS.playerCar).setOrigin(0, 0.5);
+    // Rounded progress bar track
+    const barWidth = 280;
+    const barHeight = 16;
+    const barX = cx - barWidth / 2;
+    const barY = cy + 20;
+
+    const track = this.add.graphics();
+    track.fillStyle(0x0d1124, 1);
+    track.fillRoundedRect(barX, barY - barHeight / 2, barWidth, barHeight, barHeight / 2);
+    track.lineStyle(1, 0x2a3357, 1);
+    track.strokeRoundedRect(barX, barY - barHeight / 2, barWidth, barHeight, barHeight / 2);
+
+    // Progress bar fill (redrawn on progress)
+    const barFill = this.add.graphics();
 
     // Progress text
     const progressText = this.add.text(cx, cy + 50, '0%', {
-      fontSize: '16px',
+      fontSize: '15px',
       fontFamily: 'Arial, sans-serif',
+      fontStyle: 'bold',
       color: '#ffffff'
     }).setOrigin(0.5);
 
     // Update progress
     this.load.on('progress', (value) => {
-      barFill.width = (barWidth - 4) * value;
+      barFill.clear();
+      const w = Math.max(0, (barWidth - 6) * value);
+      if (w > 0) {
+        barFill.fillStyle(COLORS.playerCar, 1);
+        barFill.fillRoundedRect(barX + 3, barY - barHeight / 2 + 3, w, barHeight - 6, (barHeight - 6) / 2);
+        barFill.fillStyle(0xffffff, 0.25);
+        barFill.fillRoundedRect(barX + 3, barY - barHeight / 2 + 3, w, (barHeight - 6) / 2, (barHeight - 6) / 2);
+      }
       progressText.setText(Math.round(value * 100) + '%');
     });
 
     this.load.on('complete', () => {
       loadingText.destroy();
-      barBg.destroy();
+      tagline.destroy();
+      track.destroy();
       barFill.destroy();
       progressText.destroy();
     });
